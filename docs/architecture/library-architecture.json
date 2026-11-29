@@ -8,7 +8,7 @@
     "builtAt": "2026-10-02T03:59:33.000Z",
     "draftVersion": 2
   },
-  "savedAt": "2026-11-29T09:06:08.184Z",
+  "savedAt": "2026-11-29T10:22:54.625Z",
   "state": {
     "draftName": "CST-Library-Reservation-System-Final",
     "nodes": [
@@ -601,7 +601,7 @@
         "type": "serviceNode",
         "position": {
           "x": -10,
-          "y": 150
+          "y": 80
         },
         "data": {
           "serviceId": "internet_gateway",
@@ -634,8 +634,8 @@
         "id": "node-alb",
         "type": "serviceNode",
         "position": {
-          "x": 715,
-          "y": 150
+          "x": 600,
+          "y": 180
         },
         "data": {
           "serviceId": "alb",
@@ -683,8 +683,8 @@
         "id": "sg-alb",
         "type": "boundaryNode",
         "position": {
-          "x": 695,
-          "y": 106
+          "x": 580,
+          "y": 136
         },
         "data": {
           "label": "sg-alb: HTTP 80 from CloudFront prefix list only",
@@ -787,7 +787,7 @@
         "dragging": false
       },
       {
-        "id": "node-vpce-a",
+        "id": "node-vpce-secrets",
         "type": "serviceNode",
         "position": {
           "x": 380,
@@ -795,7 +795,7 @@
         },
         "data": {
           "serviceId": "privatelink",
-          "label": "Interface endpoints A (Secrets Manager, SQS, Logs, Monitoring)",
+          "label": "Interface endpoint: Secrets Manager",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "AZ-A",
@@ -809,7 +809,17 @@
           "securityGroupIds": [
             "sg-endpoints"
           ],
-          "notes": "ENIs of the 4 interface endpoints in subnet A, private DNS on. AWS API calls from the app stay inside the VPC."
+          "notes": "com.amazonaws.ap-south-1.secretsmanager, private DNS on, ENIs in both private app subnets. The app reads the DB credentials through it at start-up.",
+          "customConfig": {
+            "type": "Interface",
+            "endpointService": "secrets_manager",
+            "awsServiceName": "com.amazonaws.ap-south-1.secretsmanager",
+            "privateDns": true,
+            "subnets": [
+              "private-app-a",
+              "private-app-b"
+            ]
+          }
         },
         "zIndex": 10,
         "measured": {
@@ -889,7 +899,7 @@
           "securityGroupIds": [
             "sg-app"
           ],
-          "notes": "Express API + React build on Node.js 22 / Amazon Linux 2023, t3.micro. No public IP, no SSH key, IMDSv2 only. Instance profile library-ec2-role (least privilege).",
+          "notes": "Express API + React build on Node.js 22 / Amazon Linux 2023, t3.micro. No public IP, no SSH key, IMDSv2 only. Instance profile library-ec2-role (least privilege). Security groups: library-app (sg-app) plus the default group Elastic Beanstalk adds (awseb-...-AWSEBSecurityGroup), which has the same single rule: 8080 from sg-alb.",
           "customConfig": {
             "instanceType": "t3.micro",
             "platform": "Node.js 22 on 64bit Amazon Linux 2023",
@@ -919,12 +929,12 @@
           "y": 406
         },
         "data": {
-          "label": "sg-app: TCP 8080 from sg-alb",
+          "label": "sg-app: HTTP 8080 from sg-alb",
           "boundaryType": "security_group",
           "securityGroupRules": {
             "inbound": [
               {
-                "protocol": "TCP",
+                "protocol": "HTTP",
                 "portRange": "8080",
                 "source": {
                   "type": "securityGroup",
@@ -986,7 +996,7 @@
           "securityGroupIds": [
             "sg-app"
           ],
-          "notes": "Second instance of the same Auto Scaling group, in AZ-B. Same security group sg-app.",
+          "notes": "Second instance of the same Auto Scaling group, in AZ-B. Same security groups: sg-app plus the Elastic Beanstalk default group (8080 from sg-alb only).",
           "customConfig": {
             "instanceType": "t3.micro",
             "platform": "Node.js 22 on 64bit Amazon Linux 2023",
@@ -1016,12 +1026,12 @@
           "y": 406
         },
         "data": {
-          "label": "sg-app: TCP 8080 from sg-alb",
+          "label": "sg-app: HTTP 8080 from sg-alb",
           "boundaryType": "security_group",
           "securityGroupRules": {
             "inbound": [
               {
-                "protocol": "TCP",
+                "protocol": "HTTP",
                 "portRange": "8080",
                 "source": {
                   "type": "securityGroup",
@@ -1061,7 +1071,7 @@
         "height": 176
       },
       {
-        "id": "node-vpce-b",
+        "id": "node-vpce-sqs",
         "type": "serviceNode",
         "position": {
           "x": 1060,
@@ -1069,7 +1079,7 @@
         },
         "data": {
           "serviceId": "privatelink",
-          "label": "Interface endpoints B (Secrets Manager, SQS, Logs, Monitoring)",
+          "label": "Interface endpoint: SQS",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "AZ-B",
@@ -1083,7 +1093,107 @@
           "securityGroupIds": [
             "sg-endpoints"
           ],
-          "notes": "ENIs of the same 4 interface endpoints in subnet B (com.amazonaws.ap-south-1.secretsmanager, .sqs, .logs, .monitoring)."
+          "notes": "com.amazonaws.ap-south-1.sqs, private DNS on, ENIs in both private app subnets. Email events reach SQS without the NAT Gateway.",
+          "customConfig": {
+            "type": "Interface",
+            "endpointService": "sqs",
+            "awsServiceName": "com.amazonaws.ap-south-1.sqs",
+            "privateDns": true,
+            "subnets": [
+              "private-app-a",
+              "private-app-b"
+            ]
+          }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "sg-endpoints-c",
+        "type": "boundaryNode",
+        "position": {
+          "x": 1040,
+          "y": 581
+        },
+        "data": {
+          "label": "sg-endpoints: HTTPS 443 from sg-app",
+          "boundaryType": "security_group",
+          "securityGroupRules": {
+            "inbound": [
+              {
+                "protocol": "HTTPS",
+                "portRange": "443",
+                "source": {
+                  "type": "securityGroup",
+                  "securityGroupId": "sg-app"
+                }
+              }
+            ],
+            "outbound": []
+          },
+          "width": 180,
+          "height": 164,
+          "isSimulating": false,
+          "simulationStatus": "idle"
+        },
+        "style": {
+          "width": 180,
+          "height": 164
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 164
+        },
+        "selected": false,
+        "width": 180,
+        "height": 164
+      },
+      {
+        "id": "node-vpce-cw",
+        "type": "serviceNode",
+        "position": {
+          "x": 1060,
+          "y": 625
+        },
+        "data": {
+          "serviceId": "privatelink",
+          "label": "Interface endpoints: CloudWatch Logs + Monitoring",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "AZ-B",
+          "subnet": "private",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "securityGroupIds": [
+            "sg-endpoints"
+          ],
+          "notes": "com.amazonaws.ap-south-1.logs and .monitoring, private DNS on, ENIs in both private app subnets. App logs and metrics stay inside the VPC.",
+          "customConfig": {
+            "type": "Interface",
+            "endpointService": "cloudwatch",
+            "awsServiceName": "com.amazonaws.ap-south-1.logs + .monitoring",
+            "privateDns": true,
+            "subnets": [
+              "private-app-a",
+              "private-app-b"
+            ]
+          }
         },
         "zIndex": 10,
         "measured": {
@@ -1231,8 +1341,8 @@
         "id": "node-asg",
         "type": "serviceNode",
         "position": {
-          "x": 1150,
-          "y": 625
+          "x": 1280,
+          "y": 450
         },
         "data": {
           "serviceId": "ec2_auto_scaling",
@@ -1331,12 +1441,12 @@
           "y": 816
         },
         "data": {
-          "label": "sg-db: TCP 5432 from sg-app",
+          "label": "sg-db: PostgreSQL 5432 from sg-app",
           "boundaryType": "security_group",
           "securityGroupRules": {
             "inbound": [
               {
-                "protocol": "TCP",
+                "protocol": "SQL",
                 "portRange": "5432",
                 "source": {
                   "type": "securityGroup",
@@ -1386,10 +1496,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "securityGroupIds": [
-            "sg-db"
-          ],
-          "notes": "Not readable. Takes over automatically (same endpoint) if the primary or AZ-A fails."
+          "notes": "Replication target only: AWS manages the synchronous replication from the primary (it does not pass through your security groups). sg-db is attached to the instance and applies to clients if it becomes the primary after a failover. Not readable. Takes over automatically (same endpoint) if the primary or AZ-A fails."
         },
         "zIndex": 10,
         "measured": {
@@ -1411,12 +1518,12 @@
           "y": 816
         },
         "data": {
-          "label": "sg-db: TCP 5432 from sg-app",
+          "label": "sg-db: PostgreSQL 5432 from sg-app",
           "boundaryType": "security_group",
           "securityGroupRules": {
             "inbound": [
               {
-                "protocol": "TCP",
+                "protocol": "SQL",
                 "portRange": "5432",
                 "source": {
                   "type": "securityGroup",
@@ -1758,7 +1865,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Standard queue, visibility timeout 180 s, retention 14 days, redrive to the DLQ after 3 receives. The app publishes after COMMIT (outbox), so the student never waits for email.",
+          "notes": "Standard queue, visibility timeout 180 s (6 x the Lambda timeout), retention 4 days, redrive to the DLQ after 3 receives. The app publishes after COMMIT (outbox), so the student never waits for email.",
           "customConfig": {
             "queue": "library-notifications",
             "visibilityTimeoutSeconds": 180,
@@ -2214,8 +2321,8 @@
         "id": "node-s3-logs",
         "type": "serviceNode",
         "position": {
-          "x": 1840,
-          "y": 1300
+          "x": 1150,
+          "y": -170
         },
         "data": {
           "serviceId": "s3",
@@ -2302,15 +2409,16 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": true,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "1. Student opens the site over HTTPS; CloudFront ends TLS"
+          "description": "1. Student opens the site over HTTPS; CloudFront ends TLS",
+          "stepNumber": 1
         }
       },
       {
@@ -2328,8 +2436,8 @@
         "data": {
           "relationship": "dependency",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2354,15 +2462,16 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTP",
-          "transport": "HTTP",
           "lineStyle": "straight",
+          "transport": "HTTP",
           "interactionType": "synchronous",
           "isCriticalDependency": true,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "3. Pages and /api/* forwarded to the ALB origin (HTTP 80 inside AWS)"
+          "description": "3. Pages and /api/* forwarded to the ALB origin (HTTP 80 inside AWS)",
+          "stepNumber": 2
         }
       },
       {
@@ -2380,15 +2489,16 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTP",
-          "transport": "HTTP",
           "lineStyle": "straight",
+          "transport": "HTTP",
           "interactionType": "synchronous",
           "isCriticalDependency": true,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "4. Only CloudFront can reach the ALB (sg-alb = CloudFront prefix list)"
+          "description": "4. Only CloudFront can reach the ALB (sg-alb = CloudFront prefix list)",
+          "stepNumber": 3
         }
       },
       {
@@ -2406,15 +2516,16 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTP",
-          "transport": "HTTP",
           "lineStyle": "straight",
+          "transport": "HTTP",
           "interactionType": "synchronous",
           "isCriticalDependency": true,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "5. ALB -> healthy instance in AZ-A (port 8080, allowed by sg-app)"
+          "description": "5. ALB -> healthy instance in AZ-A (port 8080, allowed by sg-app)",
+          "stepNumber": 4
         }
       },
       {
@@ -2432,15 +2543,16 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTP",
-          "transport": "HTTP",
           "lineStyle": "straight",
+          "transport": "HTTP",
           "interactionType": "synchronous",
           "isCriticalDependency": true,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "5. ALB -> healthy instance in AZ-B (port 8080, allowed by sg-app)"
+          "description": "5. ALB -> healthy instance in AZ-B (port 8080, allowed by sg-app)",
+          "stepNumber": 4
         }
       },
       {
@@ -2458,8 +2570,8 @@
         "data": {
           "relationship": "request",
           "protocol": "TCP",
-          "transport": "TCP",
           "lineStyle": "straight",
+          "transport": "TCP",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2484,8 +2596,8 @@
         "data": {
           "relationship": "request",
           "protocol": "TCP",
-          "transport": "TCP",
           "lineStyle": "straight",
+          "transport": "TCP",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2509,16 +2621,17 @@
         },
         "data": {
           "relationship": "request",
-          "protocol": "TCP",
-          "transport": "TCP",
+          "protocol": "SQL",
           "lineStyle": "straight",
+          "transport": "TCP",
           "interactionType": "synchronous",
           "isCriticalDependency": true,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "7. Reservation transaction: SELECT ... FOR UPDATE, insert reservation + outbox row, COMMIT (5432)"
+          "description": "7. Reservation transaction: SELECT ... FOR UPDATE, insert reservation + outbox row, COMMIT (5432)",
+          "stepNumber": 5
         }
       },
       {
@@ -2535,16 +2648,17 @@
         },
         "data": {
           "relationship": "request",
-          "protocol": "TCP",
-          "transport": "TCP",
+          "protocol": "SQL",
           "lineStyle": "straight",
+          "transport": "TCP",
           "interactionType": "synchronous",
           "isCriticalDependency": true,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "7. Writes always go to the primary (5432)"
+          "description": "7. Writes always go to the primary (5432)",
+          "stepNumber": 5
         }
       },
       {
@@ -2562,8 +2676,8 @@
         "data": {
           "relationship": "replication",
           "protocol": "TCP",
-          "transport": "TCP",
           "lineStyle": "straight",
+          "transport": "TCP",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2577,35 +2691,61 @@
         "zIndex": 1000,
         "source": "node-ec2-a",
         "sourceHandle": "source-left",
-        "target": "node-vpce-a",
+        "target": "node-vpce-secrets",
         "targetHandle": "target-right",
-        "id": "edge-node-ec2-a-node-vpce-a",
+        "id": "edge-node-ec2-a-node-vpce-secrets",
         "type": "custom",
         "markerEnd": {
           "type": "arrowclosed",
           "color": "#94A3B8"
         },
         "data": {
-          "relationship": "request",
+          "relationship": "dependency",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "AWS API calls stay inside the VPC (443, allowed by sg-endpoints)"
+          "description": "Start-up: read the DB credentials (443, allowed by sg-endpoints)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-vpce-secrets",
+        "sourceHandle": "source-top",
+        "target": "node-secrets",
+        "targetHandle": "target-top",
+        "id": "edge-node-vpce-secrets-node-secrets",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "dependency",
+          "protocol": "HTTPS",
+          "lineStyle": "straight",
+          "transport": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Secrets Manager API over the private endpoint"
         }
       },
       {
         "zIndex": 1000,
         "source": "node-ec2-b",
         "sourceHandle": "source-right",
-        "target": "node-vpce-b",
+        "target": "node-vpce-sqs",
         "targetHandle": "target-left",
-        "id": "edge-node-ec2-b-node-vpce-b",
+        "id": "edge-node-ec2-b-node-vpce-sqs",
         "type": "custom",
         "markerEnd": {
           "type": "arrowclosed",
@@ -2614,76 +2754,51 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "AWS API calls stay inside the VPC (443, allowed by sg-endpoints)"
+          "description": "6. After COMMIT the app sends the email event to SQS (443, allowed by sg-endpoints)",
+          "stepNumber": 6
         }
       },
       {
         "zIndex": 1000,
-        "source": "node-vpce-b",
-        "sourceHandle": "source-right",
-        "target": "node-secrets",
-        "targetHandle": "target-left",
-        "id": "edge-node-vpce-b-node-secrets",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "At start-up the app reads the DB credentials"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-vpce-b",
-        "sourceHandle": "source-right",
+        "source": "node-vpce-sqs",
+        "sourceHandle": "source-top",
         "target": "node-sqs",
-        "targetHandle": "target-left",
-        "id": "edge-node-vpce-b-node-sqs",
+        "targetHandle": "target-top",
+        "id": "edge-node-vpce-sqs-node-sqs",
         "type": "custom",
         "markerEnd": {
           "type": "arrowclosed",
           "color": "#94A3B8"
         },
         "data": {
-          "relationship": "event",
+          "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
-          "interactionType": "asynchronous",
+          "transport": "HTTPS",
+          "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "9. After COMMIT the app sends the email event to SQS and answers the student at once"
+          "description": "6. SQS API over the private endpoint"
         }
       },
       {
         "zIndex": 1000,
-        "source": "node-vpce-b",
-        "sourceHandle": "source-right",
-        "target": "node-cloudwatch",
+        "source": "node-ec2-b",
+        "sourceHandle": "source-bottom",
+        "target": "node-vpce-cw",
         "targetHandle": "target-left",
-        "id": "edge-node-vpce-b-node-cloudwatch",
+        "id": "edge-node-ec2-b-node-vpce-cw",
         "type": "custom",
         "markerEnd": {
           "type": "arrowclosed",
@@ -2692,15 +2807,41 @@
         "data": {
           "relationship": "telemetry",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "App logs and metrics to CloudWatch"
+          "description": "App logs and metrics (443, allowed by sg-endpoints)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-vpce-cw",
+        "sourceHandle": "source-right",
+        "target": "node-cloudwatch",
+        "targetHandle": "target-left",
+        "id": "edge-node-vpce-cw-node-cloudwatch",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "telemetry",
+          "protocol": "HTTPS",
+          "lineStyle": "straight",
+          "transport": "HTTPS",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "CloudWatch Logs + metrics over the private endpoint"
         }
       },
       {
@@ -2718,8 +2859,8 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2744,8 +2885,8 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2770,15 +2911,41 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "NAT -> Internet Gateway"
+          "description": "NAT-A -> Internet Gateway -> internet"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-nat-b",
+        "sourceHandle": "source-top",
+        "target": "node-igw",
+        "targetHandle": "target-top",
+        "id": "edge-node-nat-b-node-igw",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "lineStyle": "straight",
+          "transport": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "NAT-B -> Internet Gateway -> internet"
         }
       },
       {
@@ -2796,8 +2963,8 @@
         "data": {
           "relationship": "dependency",
           "protocol": "TCP",
-          "transport": "TCP",
           "lineStyle": "straight",
+          "transport": "TCP",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2822,8 +2989,8 @@
         "data": {
           "relationship": "dependency",
           "protocol": "TCP",
-          "transport": "TCP",
           "lineStyle": "straight",
+          "transport": "TCP",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2848,8 +3015,8 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2874,8 +3041,8 @@
         "data": {
           "relationship": "event",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2900,8 +3067,8 @@
         "data": {
           "relationship": "event",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2926,8 +3093,8 @@
         "data": {
           "relationship": "event",
           "protocol": "SMTP",
-          "transport": "SMTP",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2952,8 +3119,8 @@
         "data": {
           "relationship": "event",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -2978,8 +3145,8 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3004,8 +3171,8 @@
         "data": {
           "relationship": "event",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3030,8 +3197,8 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3056,8 +3223,8 @@
         "data": {
           "relationship": "telemetry",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3082,8 +3249,8 @@
         "data": {
           "relationship": "event",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3108,8 +3275,8 @@
         "data": {
           "relationship": "event",
           "protocol": "SMTP",
-          "transport": "SMTP",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3134,8 +3301,8 @@
         "data": {
           "relationship": "event",
           "protocol": "SMTP",
-          "transport": "SMTP",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "asynchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3160,8 +3327,8 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3186,8 +3353,8 @@
         "data": {
           "relationship": "request",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3212,8 +3379,8 @@
         "data": {
           "relationship": "dependency",
           "protocol": "HTTPS",
-          "transport": "HTTPS",
           "lineStyle": "straight",
+          "transport": "HTTPS",
           "interactionType": "synchronous",
           "isCriticalDependency": false,
           "timeoutMs": 2500,
@@ -3221,6 +3388,110 @@
           "isFailing": false,
           "flowStatus": "idle",
           "description": "Elastic Beanstalk manages the Auto Scaling group (and the ALB)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-rt-public",
+        "sourceHandle": "source-top",
+        "target": "node-igw",
+        "targetHandle": "target-bottom",
+        "id": "edge-node-rt-public-node-igw",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "dependency",
+          "protocol": "TCP",
+          "lineStyle": "straight",
+          "transport": "TCP",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Public route table: 0.0.0.0/0 -> Internet Gateway (public-a, public-b)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-rds-a",
+        "sourceHandle": "source-bottom",
+        "target": "node-rt-db",
+        "targetHandle": "target-top",
+        "id": "edge-node-rds-a-node-rt-db",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "dependency",
+          "protocol": "TCP",
+          "lineStyle": "straight",
+          "transport": "TCP",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "The DB subnets use library-db-rt: local routes only, no internet"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-alb",
+        "sourceHandle": "source-top",
+        "target": "node-s3-logs",
+        "targetHandle": "target-bottom",
+        "id": "edge-node-alb-node-s3-logs",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "telemetry",
+          "protocol": "HTTPS",
+          "lineStyle": "straight",
+          "transport": "HTTPS",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "ALB access logs -> S3 (Glacier after 30 days)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-iam",
+        "sourceHandle": "source-left",
+        "target": "node-github",
+        "targetHandle": "target-right",
+        "id": "edge-node-iam-node-github",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "dependency",
+          "protocol": "HTTPS",
+          "lineStyle": "straight",
+          "transport": "HTTPS",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "OIDC role github-actions-library-deploy: GitHub signs in without stored AWS keys"
         }
       }
     ],

@@ -105,7 +105,7 @@ const HANDLES = {
 };
 
 function edge(source, target, dir, protocol, relationship, description, opts = {}) {
-  const { critical = relationship === 'request', async = ['event', 'telemetry', 'async'].includes(relationship) } = opts;
+  const { critical = relationship === 'request', async = ['event', 'telemetry', 'async'].includes(relationship), step } = opts;
   const [sh, th] = HANDLES[dir];
   let id = `edge-${source}-${target}`;
   if (edges.some((e) => e.id === id)) id += `-${edges.length}`;
@@ -113,10 +113,13 @@ function edge(source, target, dir, protocol, relationship, description, opts = {
     zIndex: 1000, source, sourceHandle: sh, target, targetHandle: th, id, type: 'custom',
     markerEnd: { type: 'arrowclosed', color: '#94A3B8' },
     data: {
-      relationship, protocol, transport: protocol, lineStyle: 'straight',
+      relationship, protocol, lineStyle: 'straight',
+      // transport as the simulator derives it: SQL/gRPC ride on TCP, DNS on UDP, other app protocols on HTTPS
+      transport: ['HTTP', 'HTTPS', 'TCP'].includes(protocol) ? protocol : protocol === 'DNS' ? 'UDP' : ['SQL', 'gRPC'].includes(protocol) ? 'TCP' : 'HTTPS',
       interactionType: async ? 'asynchronous' : 'synchronous',
       isCriticalDependency: critical, timeoutMs: 2500, isSimulating: false, isFailing: false,
       flowStatus: 'idle', description,
+      ...(step ? { stepNumber: step } : {}),
     },
   });
 }
@@ -138,8 +141,8 @@ function sgAround(id, label, nodeX, nodeY, nodeH, rules, allowedProtocols) {
   boundary(id, nodeX - 20, nodeY - 44, 180, nodeH + 66, data, -2);
 }
 
-const R_APP = { inbound: [{ protocol: 'TCP', portRange: '8080', source: { type: 'securityGroup', securityGroupId: 'sg-alb' } }], outbound: [{ protocol: 'All', portRange: 'All', source: { type: 'cidr', cidr: '0.0.0.0/0' } }] };
-const R_DB = { inbound: [{ protocol: 'TCP', portRange: '5432', source: { type: 'securityGroup', securityGroupId: 'sg-app' } }], outbound: [] };
+const R_APP = { inbound: [{ protocol: 'HTTP', portRange: '8080', source: { type: 'securityGroup', securityGroupId: 'sg-alb' } }], outbound: [{ protocol: 'All', portRange: 'All', source: { type: 'cidr', cidr: '0.0.0.0/0' } }] };
+const R_DB = { inbound: [{ protocol: 'SQL', portRange: '5432', source: { type: 'securityGroup', securityGroupId: 'sg-app' } }], outbound: [] };
 const R_CACHE = { inbound: [{ protocol: 'TCP', portRange: '6379', source: { type: 'securityGroup', securityGroupId: 'sg-app' } }], outbound: [] };
 const R_VPCE = { inbound: [{ protocol: 'HTTPS', portRange: '443', source: { type: 'securityGroup', securityGroupId: 'sg-app' } }], outbound: [] };
 
@@ -170,16 +173,16 @@ svc('node-cf', 'cloudfront', 'Amazon CloudFront (HTTPS, *.cloudfront.net)', -280
 });
 
 // ---------- public tier ----------
-svc('node-igw', 'internet_gateway', 'Internet Gateway library-igw', -10, 150, {
+svc('node-igw', 'internet_gateway', 'Internet Gateway library-igw', -10, 80, {
   az: 'Multi-AZ', subnet: 'global', multiAz: true,
   notes: 'Attached to the VPC (drawn on the VPC border). Public route table: 0.0.0.0/0 -> IGW.',
 });
-svc('node-alb', 'alb', 'Application Load Balancer (public, AZ-A + AZ-B)', 715, 150, {
+svc('node-alb', 'alb', 'Application Load Balancer (public, AZ-A + AZ-B)', 600, 180, {
   az: 'Multi-AZ', subnet: 'public', replicas: 2, multiAz: true, sgs: ['sg-alb'], h: 116,
   notes: 'Created by Elastic Beanstalk in both public subnets. HTTP 80 listener -> target port 8080, health check /api/health (also checks the DB). Access logs -> s3://library-logs-<account>/alb. Its security group sg-alb only accepts CloudFront (managed prefix list com.amazonaws.global.cloudfront.origin-facing), so nobody can bypass CloudFront and WAF.',
   config: { listeners: ['HTTP 80 (from CloudFront only)'], targetPort: 8080, healthCheckPath: '/api/health', accessLogs: 's3://library-logs-<account>/alb', subnets: ['public-a', 'public-b'] },
 });
-sgAround('sg-alb', 'sg-alb: HTTP 80 from CloudFront prefix list only', 715, 150, 116, null, ['HTTP']);
+sgAround('sg-alb', 'sg-alb: HTTP 80 from CloudFront prefix list only', 600, 180, 116, null, ['HTTP']);
 svc('node-nat-a', 'nat_gateway', 'NAT Gateway A (outbound only)', 330, 235, {
   az: 'AZ-A', subnet: 'public',
   notes: 'Elastic IP library-nat-a. Outbound internet for private app subnet A (EB agent, SES API, Open Library ISBN lookup). Removed overnight by pause.ps1.',
@@ -194,26 +197,34 @@ svc('node-nat-b', 'nat_gateway', 'NAT Gateway B (outbound only)', 1150, 235, {
 // ---------- app tier (row 1: endpoints + instances, row 2: cache + Auto Scaling) ----------
 const ROW1 = 450;
 const ROW2 = 625;
-svc('node-vpce-a', 'privatelink', 'Interface endpoints A (Secrets Manager, SQS, Logs, Monitoring)', 380, ROW1, {
+svc('node-vpce-secrets', 'privatelink', 'Interface endpoint: Secrets Manager', 380, ROW1, {
   az: 'AZ-A', subnet: 'private', sgs: ['sg-endpoints'],
-  notes: 'ENIs of the 4 interface endpoints in subnet A, private DNS on. AWS API calls from the app stay inside the VPC.',
+  notes: 'com.amazonaws.ap-south-1.secretsmanager, private DNS on, ENIs in both private app subnets. The app reads the DB credentials through it at start-up.',
+  config: { type: 'Interface', endpointService: 'secrets_manager', awsServiceName: 'com.amazonaws.ap-south-1.secretsmanager', privateDns: true, subnets: ['private-app-a', 'private-app-b'] },
 });
 sgAround('sg-endpoints', 'sg-endpoints: HTTPS 443 from sg-app', 380, ROW1, 98, R_VPCE);
 svc('node-ec2-a', 'ec2', 'EC2 instance A (Elastic Beanstalk, Node.js 22)', 600, ROW1, {
   az: 'AZ-A', subnet: 'private', sgs: ['sg-app'], h: 110,
-  notes: 'Express API + React build on Node.js 22 / Amazon Linux 2023, t3.micro. No public IP, no SSH key, IMDSv2 only. Instance profile library-ec2-role (least privilege).',
+  notes: 'Express API + React build on Node.js 22 / Amazon Linux 2023, t3.micro. No public IP, no SSH key, IMDSv2 only. Instance profile library-ec2-role (least privilege). Security groups: library-app (sg-app) plus the default group Elastic Beanstalk adds (awseb-...-AWSEBSecurityGroup), which has the same single rule: 8080 from sg-alb.',
   config: { instanceType: 't3.micro', platform: 'Node.js 22 on 64bit Amazon Linux 2023', instanceProfile: 'library-ec2-role', port: 8080, publicIp: 'none', imds: 'v2 only' },
 });
-sgAround('sg-app', 'sg-app: TCP 8080 from sg-alb', 600, ROW1, 110, R_APP);
+sgAround('sg-app', 'sg-app: HTTP 8080 from sg-alb', 600, ROW1, 110, R_APP);
 svc('node-ec2-b', 'ec2', 'EC2 instance B (Elastic Beanstalk, Node.js 22)', 830, ROW1, {
   az: 'AZ-B', subnet: 'private', sgs: ['sg-app'], h: 110,
-  notes: 'Second instance of the same Auto Scaling group, in AZ-B. Same security group sg-app.',
+  notes: 'Second instance of the same Auto Scaling group, in AZ-B. Same security groups: sg-app plus the Elastic Beanstalk default group (8080 from sg-alb only).',
   config: { instanceType: 't3.micro', platform: 'Node.js 22 on 64bit Amazon Linux 2023', instanceProfile: 'library-ec2-role', port: 8080, publicIp: 'none', imds: 'v2 only' },
 });
-sgAround('sg-app-b', 'sg-app: TCP 8080 from sg-alb', 830, ROW1, 110, R_APP);
-svc('node-vpce-b', 'privatelink', 'Interface endpoints B (Secrets Manager, SQS, Logs, Monitoring)', 1060, ROW1, {
+sgAround('sg-app-b', 'sg-app: HTTP 8080 from sg-alb', 830, ROW1, 110, R_APP);
+svc('node-vpce-sqs', 'privatelink', 'Interface endpoint: SQS', 1060, ROW1, {
   az: 'AZ-B', subnet: 'private', sgs: ['sg-endpoints'],
-  notes: 'ENIs of the same 4 interface endpoints in subnet B (com.amazonaws.ap-south-1.secretsmanager, .sqs, .logs, .monitoring).',
+  notes: 'com.amazonaws.ap-south-1.sqs, private DNS on, ENIs in both private app subnets. Email events reach SQS without the NAT Gateway.',
+  config: { type: 'Interface', endpointService: 'sqs', awsServiceName: 'com.amazonaws.ap-south-1.sqs', privateDns: true, subnets: ['private-app-a', 'private-app-b'] },
+});
+sgAround('sg-endpoints-c', 'sg-endpoints: HTTPS 443 from sg-app', 1060, ROW2, 98, R_VPCE);
+svc('node-vpce-cw', 'privatelink', 'Interface endpoints: CloudWatch Logs + Monitoring', 1060, ROW2, {
+  az: 'AZ-B', subnet: 'private', sgs: ['sg-endpoints'],
+  notes: 'com.amazonaws.ap-south-1.logs and .monitoring, private DNS on, ENIs in both private app subnets. App logs and metrics stay inside the VPC.',
+  config: { type: 'Interface', endpointService: 'cloudwatch', awsServiceName: 'com.amazonaws.ap-south-1.logs + .monitoring', privateDns: true, subnets: ['private-app-a', 'private-app-b'] },
 });
 sgAround('sg-endpoints-b', 'sg-endpoints: HTTPS 443 from sg-app', 1060, ROW1, 98, R_VPCE);
 svc('node-cache', 'elasticache', 'Amazon ElastiCache (Valkey 8): catalogue cache', 380, ROW2, {
@@ -222,7 +233,7 @@ svc('node-cache', 'elasticache', 'Amazon ElastiCache (Valkey 8): catalogue cache
   config: { nodeType: 'cache.t4g.micro', engine: 'Valkey 8.0', transitEncryption: true, atRestEncryption: true, replicas: 0 },
 });
 sgAround('sg-cache', 'sg-cache: TCP 6379 from sg-app', 380, ROW2, 98, R_CACHE);
-svc('node-asg', 'ec2_auto_scaling', 'EC2 Auto Scaling group (min 2, max 4, CPU 70 %)', 1150, ROW2, {
+svc('node-asg', 'ec2_auto_scaling', 'EC2 Auto Scaling group (min 2, max 4, CPU 70 %)', 1280, ROW1, {
   az: 'Multi-AZ', subnet: 'private', replicas: 2, multiAz: true,
   notes: 'Managed by Elastic Beanstalk. Min 2 / max 4 instances across both AZs: scale out above 70 % CPU, in below 25 %. Replaces a failed instance automatically (tested by terminating one).',
   config: { asg: { memberIds: ['node-ec2-a', 'node-ec2-b'], min: 2, max: 4, desired: 2 }, scaling: { metric: 'CPUUtilization', upper: 70, lower: 25 } },
@@ -235,12 +246,12 @@ svc('node-rds-a', 'rds', 'Amazon RDS PostgreSQL 16: primary', 600, ROW_DB, {
   notes: 'library-db, db.t4g.micro, gp3 20 GiB, encrypted, not publicly accessible, database librarydb. Reservations use BEGIN; SELECT ... FOR UPDATE; COMMIT so the last copy goes to exactly one student (tested with 30 concurrent students). Read replica: supported by the code and Terraform, not deployed (AWS Free plan instance limit).',
   config: { engine: 'postgres 16', instanceClass: 'db.t4g.micro', storage: 'gp3 20 GiB', multiAz: true, publiclyAccessible: false, encrypted: true, database: 'librarydb' },
 });
-sgAround('sg-db', 'sg-db: TCP 5432 from sg-app', 600, ROW_DB, 98, R_DB);
+sgAround('sg-db', 'sg-db: PostgreSQL 5432 from sg-app', 600, ROW_DB, 98, R_DB);
 svc('node-rds-b', 'rds', 'RDS Multi-AZ standby (synchronous, automatic failover)', 830, ROW_DB, {
-  az: 'AZ-B', subnet: 'private', multiAz: true, sgs: ['sg-db'],
-  notes: 'Not readable. Takes over automatically (same endpoint) if the primary or AZ-A fails.',
+  az: 'AZ-B', subnet: 'private', multiAz: true,
+  notes: 'Replication target only: AWS manages the synchronous replication from the primary (it does not pass through your security groups). sg-db is attached to the instance and applies to clients if it becomes the primary after a failover. Not readable. Takes over automatically (same endpoint) if the primary or AZ-A fails.',
 });
-sgAround('sg-db-b', 'sg-db: TCP 5432 from sg-app', 830, ROW_DB, 98, R_DB);
+sgAround('sg-db-b', 'sg-db: PostgreSQL 5432 from sg-app', 830, ROW_DB, 98, R_DB);
 
 // ---------- below the VPC: route tables + S3 gateway endpoint ----------
 svc('node-rt-public', 'route_tables', 'library-public-rt: 0.0.0.0/0 -> IGW', 120, 1140, {
@@ -273,7 +284,7 @@ svc('node-lambda-reminders', 'lambda', 'AWS Lambda: library-daily-reminders', 20
   config: { runtime: 'nodejs22.x', architecture: 'arm64', timeoutSeconds: 30, vpc: 'none' },
 });
 svc('node-sqs', 'sqs', 'Amazon SQS: library-notifications', 1620, 220, {
-  notes: 'Standard queue, visibility timeout 180 s, retention 14 days, redrive to the DLQ after 3 receives. The app publishes after COMMIT (outbox), so the student never waits for email.',
+  notes: 'Standard queue, visibility timeout 180 s (6 x the Lambda timeout), retention 4 days, redrive to the DLQ after 3 receives. The app publishes after COMMIT (outbox), so the student never waits for email.',
   config: { queue: 'library-notifications', visibilityTimeoutSeconds: 180, maxReceiveCount: 3 },
 });
 svc('node-lambda-notifier', 'lambda', 'AWS Lambda: library-notifier', 1840, 220, {
@@ -315,7 +326,7 @@ svc('node-s3', 's3', 'Amazon S3: library-covers (private)', 1620, 1300, {
   notes: 'Block Public Access on, SSE encryption. The app uploads to covers/ and returns 1-hour presigned GET URLs; browsers download covers directly from S3.',
   config: { bucket: 'library-covers-<account>', publicAccess: 'blocked', presignedUrlTtlSeconds: 3600 },
 });
-svc('node-s3-logs', 's3', 'Amazon S3: library-logs (ALB access logs)', 1840, 1300, {
+svc('node-s3-logs', 's3', 'Amazon S3: library-logs (ALB access logs)', 1150, -170, {
   notes: 'ALB access logs under alb/. Lifecycle: Glacier after 30 days, deleted after 365 days.',
   config: { bucket: 'library-logs-<account>', lifecycle: ['-> GLACIER after 30 days', 'expire after 365 days'] },
 });
@@ -324,29 +335,31 @@ svc('node-s3-artifacts', 's3', 'Amazon S3: library-artifacts (app versions)', 20
 });
 
 // ---------- edges: request path (Reserve a book) ----------
-edge('node-user', 'node-cf', 'r', 'HTTPS', 'request', '1. Student opens the site over HTTPS; CloudFront ends TLS');
+edge('node-user', 'node-cf', 'r', 'HTTPS', 'request', '1. Student opens the site over HTTPS; CloudFront ends TLS', { step: 1 });
 edge('node-waf', 'node-cf', 'd', 'HTTPS', 'dependency', '2. WAF inspects every request at the edge (attacks, SQLi, rate limit, internal API)', { critical: false });
-edge('node-cf', 'node-igw', 'dr', 'HTTP', 'request', '3. Pages and /api/* forwarded to the ALB origin (HTTP 80 inside AWS)');
-edge('node-igw', 'node-alb', 'r', 'HTTP', 'request', '4. Only CloudFront can reach the ALB (sg-alb = CloudFront prefix list)');
-edge('node-alb', 'node-ec2-a', 'd', 'HTTP', 'request', '5. ALB -> healthy instance in AZ-A (port 8080, allowed by sg-app)');
-edge('node-alb', 'node-ec2-b', 'd', 'HTTP', 'request', '5. ALB -> healthy instance in AZ-B (port 8080, allowed by sg-app)');
+edge('node-cf', 'node-igw', 'dr', 'HTTP', 'request', '3. Pages and /api/* forwarded to the ALB origin (HTTP 80 inside AWS)', { step: 2 });
+edge('node-igw', 'node-alb', 'r', 'HTTP', 'request', '4. Only CloudFront can reach the ALB (sg-alb = CloudFront prefix list)', { step: 3 });
+edge('node-alb', 'node-ec2-a', 'd', 'HTTP', 'request', '5. ALB -> healthy instance in AZ-A (port 8080, allowed by sg-app)', { step: 4 });
+edge('node-alb', 'node-ec2-b', 'd', 'HTTP', 'request', '5. ALB -> healthy instance in AZ-B (port 8080, allowed by sg-app)', { step: 4 });
 edge('node-ec2-a', 'node-cache', 'dl', 'TCP', 'request', '6. Catalogue reads from ElastiCache (6379, TLS)', { critical: false });
 edge('node-ec2-b', 'node-cache', 'dl', 'TCP', 'request', '6. Catalogue reads from ElastiCache (6379, TLS)', { critical: false });
-edge('node-ec2-a', 'node-rds-a', 'd', 'TCP', 'request', '7. Reservation transaction: SELECT ... FOR UPDATE, insert reservation + outbox row, COMMIT (5432)');
-edge('node-ec2-b', 'node-rds-a', 'd', 'TCP', 'request', '7. Writes always go to the primary (5432)');
+edge('node-ec2-a', 'node-rds-a', 'd', 'SQL', 'request', '7. Reservation transaction: SELECT ... FOR UPDATE, insert reservation + outbox row, COMMIT (5432)', { step: 5 });
+edge('node-ec2-b', 'node-rds-a', 'd', 'SQL', 'request', '7. Writes always go to the primary (5432)', { step: 5 });
 edge('node-rds-a', 'node-rds-b', 'r', 'TCP', 'replication', '8. Synchronous replication to the Multi-AZ standby', { critical: false });
 
 // ---------- edges: AWS APIs through the interface endpoints ----------
-edge('node-ec2-a', 'node-vpce-a', 'l', 'HTTPS', 'request', 'AWS API calls stay inside the VPC (443, allowed by sg-endpoints)', { critical: false });
-edge('node-ec2-b', 'node-vpce-b', 'r', 'HTTPS', 'request', 'AWS API calls stay inside the VPC (443, allowed by sg-endpoints)', { critical: false });
-edge('node-vpce-b', 'node-secrets', 'r', 'HTTPS', 'request', 'At start-up the app reads the DB credentials', { critical: false });
-edge('node-vpce-b', 'node-sqs', 'r', 'HTTPS', 'event', '9. After COMMIT the app sends the email event to SQS and answers the student at once');
-edge('node-vpce-b', 'node-cloudwatch', 'r', 'HTTPS', 'telemetry', 'App logs and metrics to CloudWatch', { critical: false });
+edge('node-ec2-a', 'node-vpce-secrets', 'l', 'HTTPS', 'dependency', 'Start-up: read the DB credentials (443, allowed by sg-endpoints)', { critical: false });
+edge('node-vpce-secrets', 'node-secrets', 'uu', 'HTTPS', 'dependency', 'Secrets Manager API over the private endpoint', { critical: false });
+edge('node-ec2-b', 'node-vpce-sqs', 'r', 'HTTPS', 'request', '6. After COMMIT the app sends the email event to SQS (443, allowed by sg-endpoints)', { critical: false, step: 6 });
+edge('node-vpce-sqs', 'node-sqs', 'uu', 'HTTPS', 'request', '6. SQS API over the private endpoint', { critical: false });
+edge('node-ec2-b', 'node-vpce-cw', 'dr', 'HTTPS', 'telemetry', 'App logs and metrics (443, allowed by sg-endpoints)', { critical: false });
+edge('node-vpce-cw', 'node-cloudwatch', 'r', 'HTTPS', 'telemetry', 'CloudWatch Logs + metrics over the private endpoint', { critical: false });
 
 // ---------- edges: outbound internet ----------
 edge('node-ec2-a', 'node-nat-a', 'u', 'HTTPS', 'request', 'Outbound only (EB agent, SES API, ISBN lookup) via NAT-A', { critical: false });
 edge('node-ec2-b', 'node-nat-b', 'u', 'HTTPS', 'request', 'Outbound only via NAT-B (own exit per AZ)', { critical: false });
-edge('node-nat-a', 'node-igw', 'l', 'HTTPS', 'request', 'NAT -> Internet Gateway', { critical: false });
+edge('node-nat-a', 'node-igw', 'l', 'HTTPS', 'request', 'NAT-A -> Internet Gateway -> internet', { critical: false });
+edge('node-nat-b', 'node-igw', 'uu', 'HTTPS', 'request', 'NAT-B -> Internet Gateway -> internet', { critical: false });
 
 // ---------- edges: S3 ----------
 edge('node-rt-app-a', 'node-s3-gw', 'd', 'TCP', 'dependency', 'S3 prefix list -> gateway endpoint', { critical: false });
@@ -372,6 +385,12 @@ edge('node-budgets', 'node-team', 'l', 'SMTP', 'event', 'Budget alert email', { 
 edge('node-github', 'node-eb', 'l', 'HTTPS', 'request', 'CI/CD: OIDC role -> new version -> rolling deploy', { critical: false });
 edge('node-github', 'node-s3-artifacts', 'd', 'HTTPS', 'request', 'Uploads the app bundle', { critical: false });
 edge('node-eb', 'node-asg', 'l', 'HTTPS', 'dependency', 'Elastic Beanstalk manages the Auto Scaling group (and the ALB)', { critical: false });
+
+// ---------- edges: route tables and logging (so nothing is left unconnected) ----------
+edge('node-rt-public', 'node-igw', 'u', 'TCP', 'dependency', 'Public route table: 0.0.0.0/0 -> Internet Gateway (public-a, public-b)', { critical: false });
+edge('node-rds-a', 'node-rt-db', 'd', 'TCP', 'dependency', 'The DB subnets use library-db-rt: local routes only, no internet', { critical: false });
+edge('node-alb', 'node-s3-logs', 'u', 'HTTPS', 'telemetry', 'ALB access logs -> S3 (Glacier after 30 days)', { critical: false });
+edge('node-iam', 'node-github', 'l', 'HTTPS', 'dependency', 'OIDC role github-actions-library-deploy: GitHub signs in without stored AWS keys', { critical: false });
 
 // ---------- draft ----------
 const draft = {

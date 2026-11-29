@@ -18,7 +18,7 @@ Copy this section into the report (after the architecture section). Every differ
 | EventBridge Scheduler → Lambda daily reminders | ✅ `cron(0 8 * * ? *)` in Asia/Thimphu |
 | IAM roles and instance profile, Secrets Manager | ✅ Least-privilege roles; the DB password is only in Secrets Manager |
 | CloudWatch logs, metrics, alarms → SNS | ✅ Dashboard `cst-library`, alarms including the email DLQ, SNS email alerts, AWS Budget |
-| CI/CD to Elastic Beanstalk with rollback | ✅ GitHub Actions, OIDC (no access keys stored), rolling deployment with an additional batch, automatic rollback on failed health checks |
+| CI/CD to Elastic Beanstalk with rollback | ✅ GitHub Actions: **test → build → deploy**. 10 API tests run against PostgreSQL 16 first (reserve/waitlist/return, a 20-student race, no duplicate emails, verified RDS TLS); deploy only runs if they pass. OIDC (no access keys stored), rolling deployment with an additional batch, automatic rollback on failed health checks |
 
 ## Changes, with reasons
 
@@ -32,6 +32,7 @@ Copy this section into the report (after the architecture section). Every differ
 | 6 | Not in the proposal | **Terraform** (Infrastructure as Code) builds the whole stack | The deployment is repeatable and documented, and the account is easy to clean up after the project. |
 | 7 | **RDS read replica** in AZ-B | Not deployed | The project runs in a sponsored account on the **AWS Free plan**, which limits the number of RDS instances. Creating the replica failed with `InstanceQuotaExceeded: You reached the maximum number of instances available with free plan accounts`. The feature is fully implemented: Terraform creates the replica with `enable_read_replica = true`, and the app sends read-only catalogue queries to `DATABASE_READ_URL` when it is set (`server/src/db/index.js`). On a paid account it is one setting. Availability is still covered by the **Multi-AZ standby**. |
 | 8 | Multi-AZ RDS, ElastiCache, interface endpoints and a second NAT always on | These run in the demo and assessment period (`demo.tfvars`); outside it the stack runs a cheaper configuration | Cost control, as planned in the proposal ("scale down after each lab"). The same Terraform code switches them on and off with one command, and the stack can also be paused overnight (`pause.ps1` / `resume.ps1`). |
+| 9 | **SES production access** ("request production access early") | SES stays in the **sandbox**; the sender and the demo recipients are verified identities | A sandbox account can only send to verified addresses, which is enough for the demo. Production access is a manual AWS review of the account owner's use case (the account is sponsored, not ours). Mails to unverified addresses fail, are retried 3 times and land in the dead-letter queue, where the `library-email-dlq` alarm reports them: we used exactly this in the failure test. Going live only needs the production-access request: no code change. |
 
 ## Cost control (from the proposal's risk slide)
 
