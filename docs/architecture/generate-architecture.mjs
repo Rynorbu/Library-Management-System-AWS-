@@ -51,6 +51,7 @@ const CATEGORY = {
   sns: 'Integration & Messaging',
   iam: 'Security, Identity & Compliance',
   github: 'Third-Party & External',
+  budgets: 'Cloud Financial Management',
 };
 
 const nodes = [];
@@ -120,19 +121,19 @@ function edge(source, target, dir, protocol, relationship, description, opts = {
 }
 
 // ---------- boundaries: VPC + 6 subnets (/19, matching the proposal diagram) ----------
-boundary('box-vpc', 60, 40, 1460, 900, { label: 'Library VPC (us-east-1, 10.0.0.0/16)', boundaryType: 'vpc', cidr: '10.0.0.0/16' }, -5);
+boundary('box-vpc', 60, 40, 1460, 900, { label: 'Library VPC (ap-south-1 Mumbai, 10.0.0.0/16)', boundaryType: 'vpc', cidr: '10.0.0.0/16' }, -5);
 const PUB_RT = 'library-public-rt (0.0.0.0/0 -> library-igw)';
 const PRIV_RT = 'library-private-rt (0.0.0.0/0 -> NAT-A; S3 prefix list -> S3 gateway endpoint)';
 const DB_RT = 'library-db-rt (local only; no internet route)';
-subnet('box-public-a', 'Public subnet A (us-east-1a) 10.0.0.0/19', 'public_subnet', '10.0.0.0/19', 'AZ-A', PUB_RT, 90, 80, 680, 240);
-subnet('box-public-b', 'Public subnet B (us-east-1b) 10.0.32.0/19', 'public_subnet', '10.0.32.0/19', 'AZ-B', PUB_RT, 800, 80, 690, 240);
-subnet('box-app-a', 'Private app subnet A (us-east-1a) 10.0.64.0/19', 'private_subnet', '10.0.64.0/19', 'AZ-A', PRIV_RT, 90, 350, 680, 270);
-subnet('box-app-b', 'Private app subnet B (us-east-1b) 10.0.96.0/19', 'private_subnet', '10.0.96.0/19', 'AZ-B', PRIV_RT, 800, 350, 690, 270);
-subnet('box-db-a', 'Private DB subnet A (us-east-1a) 10.0.128.0/19', 'private_subnet', '10.0.128.0/19', 'AZ-A', DB_RT, 90, 650, 680, 260);
-subnet('box-db-b', 'Private DB subnet B (us-east-1b) 10.0.160.0/19', 'private_subnet', '10.0.160.0/19', 'AZ-B', DB_RT, 800, 650, 690, 260);
+subnet('box-public-a', 'Public subnet A (ap-south-1a) 10.0.0.0/19', 'public_subnet', '10.0.0.0/19', 'AZ-A', PUB_RT, 90, 80, 680, 240);
+subnet('box-public-b', 'Public subnet B (ap-south-1b) 10.0.32.0/19', 'public_subnet', '10.0.32.0/19', 'AZ-B', PUB_RT, 800, 80, 690, 240);
+subnet('box-app-a', 'Private app subnet A (ap-south-1a) 10.0.64.0/19', 'private_subnet', '10.0.64.0/19', 'AZ-A', PRIV_RT, 90, 350, 680, 270);
+subnet('box-app-b', 'Private app subnet B (ap-south-1b) 10.0.96.0/19', 'private_subnet', '10.0.96.0/19', 'AZ-B', PRIV_RT, 800, 350, 690, 270);
+subnet('box-db-a', 'Private DB subnet A (ap-south-1a) 10.0.128.0/19', 'private_subnet', '10.0.128.0/19', 'AZ-A', DB_RT, 90, 650, 680, 260);
+subnet('box-db-b', 'Private DB subnet B (ap-south-1b) 10.0.160.0/19', 'private_subnet', '10.0.160.0/19', 'AZ-B', DB_RT, 800, 650, 690, 260);
 
 // ---------- security groups (shown below the VPC) ----------
-sg('sg-alb', 'sg-alb (ALB): HTTP 80 from CloudFront prefix list only', 800, 980, null, ['HTTP']);
+sg('sg-alb', 'sg-alb (library-alb): HTTP 80 from CloudFront prefix list only', 800, 980, null, ['HTTP']);
 sg('sg-app', 'sg-app (EB instances): HTTP 8080 from sg-alb', 1060, 980, {
   inbound: [{ protocol: 'HTTP', portRange: '8080', source: { type: 'securityGroup', securityGroupId: 'sg-alb' } }],
   outbound: [{ protocol: 'All', portRange: 'All', source: { type: 'cidr', cidr: '0.0.0.0/0' } }],
@@ -152,11 +153,11 @@ sg('sg-endpoints', 'sg-endpoints (VPC endpoints): HTTPS 443 from sg-app', 1060, 
 
 // ---------- edge / ingress (left) ----------
 svc('node-user', 'user', 'Students & Librarians (Browser)', -540, 250, {
-  notes: 'Students and staff search, reserve and track books; librarians manage the catalogue and circulation desk. They open https://dxxxx.cloudfront.net (AWS Academy Learner Lab: no custom domain, so no Route 53 / ACM).',
+  notes: 'Students and staff search, reserve and track books; librarians manage the catalogue and circulation desk. They open https://dxxxx.cloudfront.net (no custom domain, so no Route 53 / ACM; with a domain, add Route 53 + ACM in front of CloudFront).',
 });
 svc('node-cf', 'cloudfront', 'Amazon CloudFront (HTTPS *.cloudfront.net, edge cache for /assets/*)', -280, 250, {
-  notes: 'Viewer HTTPS with the default CloudFront certificate (Learner Lab has no custom domain). Redirect HTTP -> HTTPS. Default behaviour -> ALB, CachingDisabled + AllViewer. /assets/* -> CachingOptimized. Origin = Elastic Beanstalk domain, HTTP 80 inside AWS. Real account: Route 53 + ACM and an HTTPS origin.',
-  config: { behaviors: [{ path: 'Default (*)', cachePolicy: 'CachingDisabled', originRequestPolicy: 'AllViewer' }, { path: '/assets/*', cachePolicy: 'CachingOptimized' }], origin: 'cst-library-<group>.us-east-1.elasticbeanstalk.com (HTTP 80)', certificate: 'Default *.cloudfront.net', priceClass: 'NA, EU, Asia, ME, Africa' },
+  notes: 'Viewer HTTPS with the default CloudFront certificate (no custom domain). Redirect HTTP -> HTTPS. Default behaviour -> ALB, CachingDisabled + AllViewer. /assets/* -> CachingOptimized. Origin = Elastic Beanstalk domain, HTTP 80 inside AWS. With a domain: Route 53 + ACM and an HTTPS origin.',
+  config: { behaviors: [{ path: 'Default (*)', cachePolicy: 'CachingDisabled', originRequestPolicy: 'AllViewer' }, { path: '/assets/*', cachePolicy: 'CachingOptimized' }], origin: 'cst-library-<name>.ap-south-1.elasticbeanstalk.com (HTTP 80)', certificate: 'Default *.cloudfront.net', priceClass: 'NA, EU, Asia, ME, Africa' },
 });
 svc('node-waf', 'waf', 'AWS WAF web ACL (attached to CloudFront)', -280, 80, {
   notes: 'Global web ACL on the CloudFront distribution (not a device in a subnet). Core rule set + SQL injection rules + rate-based rule + custom rule: block /api/internal/* without the x-internal-token header.',
@@ -175,7 +176,7 @@ svc('node-nat-a', 'nat_gateway', 'NAT Gateway AZ-A (outbound only)', 330, 180, {
 });
 svc('node-alb', 'alb', 'Application Load Balancer (public, spans AZ-A + AZ-B)', 700, 150, {
   az: 'Multi-AZ', subnet: 'public', replicas: 2, multiAz: true, sgs: ['sg-alb'], h: 116,
-  notes: 'Created and managed by Elastic Beanstalk. HTTP :80 listener (users get HTTPS from CloudFront; no certificate without a domain in Learner Lab). Health check /api/health (checks the DB). Access logs -> S3 logs bucket. SG allows only the CloudFront origin-facing prefix list.',
+  notes: 'Created and managed by Elastic Beanstalk. HTTP :80 listener (users get HTTPS from CloudFront; an ALB certificate needs a domain). Health check /api/health (checks the DB). Access logs -> S3 logs bucket. SG allows only the CloudFront origin-facing prefix list.',
   config: { listeners: ['HTTP 80 (from CloudFront only)'], targetPort: 8080, healthCheckPath: '/api/health', accessLogs: 's3://library-logs-<account>/alb', subnets: ['public-a', 'public-b'] },
 });
 svc('node-nat-b', 'nat_gateway', 'NAT Gateway AZ-B (scale-up: demo week)', 1060, 180, {
@@ -186,12 +187,12 @@ svc('node-nat-b', 'nat_gateway', 'NAT Gateway AZ-B (scale-up: demo week)', 1060,
 // ---------- VPC: app tier ----------
 svc('node-vpce-a', 'privatelink', 'VPC Interface Endpoints AZ-A (secretsmanager, sqs, logs, monitoring)', 120, 440, {
   az: 'AZ-A', subnet: 'private', sgs: ['sg-endpoints'],
-  notes: 'Interface endpoints with private DNS: com.amazonaws.us-east-1.secretsmanager, .sqs, .logs, .monitoring. Keeps AWS API traffic inside the VPC. NAT is still needed for the EB agent and SES.',
+  notes: 'Interface endpoints with private DNS: com.amazonaws.ap-south-1.secretsmanager, .sqs, .logs, .monitoring. Keeps AWS API traffic inside the VPC. NAT is still needed for the EB agent and SES.',
 });
 svc('node-ec2-a', 'ec2', 'EC2 instance AZ-A (Elastic Beanstalk, Node.js 22 Express app)', 330, 440, {
   az: 'AZ-A', subnet: 'private', sgs: ['sg-app'],
-  notes: 'Node.js 22 on Amazon Linux 2023. Express API + React SPA. No public IP, no SSH key, IMDSv2 only. Instance profile LabInstanceProfile (Learner Lab).',
-  config: { instanceType: 't3.micro', platform: 'Node.js 22 on 64bit Amazon Linux 2023', instanceProfile: 'LabInstanceProfile', port: 8080, publicIp: 'none' },
+  notes: 'Node.js 22 on Amazon Linux 2023. Express API + React SPA. No public IP, no SSH key, IMDSv2 only. Instance profile library-ec2-role (least privilege).',
+  config: { instanceType: 't3.micro', platform: 'Node.js 22 on 64bit Amazon Linux 2023', instanceProfile: 'library-ec2-role', port: 8080, publicIp: 'none' },
 });
 svc('node-cache', 'elasticache', 'Amazon ElastiCache (Valkey/Redis): catalogue cache', 560, 440, {
   az: 'AZ-A', subnet: 'private', sgs: ['sg-cache'],
@@ -201,7 +202,7 @@ svc('node-cache', 'elasticache', 'Amazon ElastiCache (Valkey/Redis): catalogue c
 svc('node-ec2-b', 'ec2', 'EC2 instance AZ-B (Elastic Beanstalk, Node.js 22 Express app)', 880, 440, {
   az: 'AZ-B', subnet: 'private', sgs: ['sg-app'],
   notes: 'Second instance of the same Auto Scaling group, in AZ-B.',
-  config: { instanceType: 't3.micro', platform: 'Node.js 22 on 64bit Amazon Linux 2023', instanceProfile: 'LabInstanceProfile', port: 8080, publicIp: 'none' },
+  config: { instanceType: 't3.micro', platform: 'Node.js 22 on 64bit Amazon Linux 2023', instanceProfile: 'library-ec2-role', port: 8080, publicIp: 'none' },
 });
 svc('node-asg', 'ec2_auto_scaling', 'EC2 Auto Scaling group (min 2, max 4, CPU 70 %)', 1090, 440, {
   az: 'Multi-AZ', subnet: 'private', replicas: 2, multiAz: true,
@@ -237,7 +238,7 @@ svc('node-rt-private', 'route_tables', 'library-private-rt -> NAT + S3 endpoint'
 });
 svc('node-s3-gw', 's3_gateway_endpoint', 'S3 Gateway Endpoint (free)', 560, 990, {
   notes: 'Cover uploads from the instances reach S3 without the NAT Gateway.',
-  config: { type: 'Gateway', service: 'com.amazonaws.us-east-1.s3', routeTable: 'library-private-rt' },
+  config: { type: 'Gateway', service: 'com.amazonaws.ap-south-1.s3', routeTable: 'library-private-rt' },
 });
 
 // ---------- regional services (right) ----------
@@ -284,17 +285,20 @@ svc('node-cloudwatch', 'cloudwatch', 'Amazon CloudWatch (logs, metrics, alarms, 
 svc('node-sns', 'sns', 'Amazon SNS: library-alerts', 1840, 860, {
   notes: 'Email subscriptions for every team member.',
 });
-svc('node-team', 'user', 'Project team (alarm emails)', 2060, 860);
+svc('node-team', 'user', 'Project owner (alarm + budget emails)', 2060, 860);
 svc('node-eb', 'elastic_beanstalk', 'AWS Elastic Beanstalk: cst-library-prod', 1620, 1020, {
   notes: 'Manages the ALB, Auto Scaling group and EC2 instances. Enhanced health, managed platform updates, rolling with additional batch, auto rollback on failed health checks. Config in server/.ebextensions.',
   config: { application: 'cst-library', environment: 'cst-library-prod', deploymentPolicy: 'RollingWithAdditionalBatch', managedPlatformUpdates: true },
 });
 svc('node-github', 'github', 'GitHub Actions (CI/CD: test, build, deploy)', 1840, 1020, {
-  notes: 'On push to main: test -> build -> package -> upload to S3 -> new EB version -> rolling deploy -> smoke test /api/health -> update both Lambdas. Learner Lab: signs in with the session keys stored as GitHub secrets (refreshed each session). Real account: OIDC role, no stored keys.',
+  notes: 'On push to main: test -> build -> package -> upload to S3 -> new EB version -> rolling deploy -> smoke test /api/health -> update both Lambdas. Signs in with an OIDC role (github-actions-library-deploy): no AWS keys stored in GitHub. Manual approval on the production environment.',
 });
-svc('node-iam', 'iam', 'AWS IAM (LabRole / LabInstanceProfile)', 2060, 1020, {
-  notes: 'Learner Lab cannot create roles: LabRole is used by Elastic Beanstalk, both Lambdas and the scheduler, and LabInstanceProfile by the EC2 instances. Real-account design: library-ec2-role (one secret, one queue, covers/* only), separate Lambda roles, GitHub OIDC deploy role.',
-  config: { labRole: 'LabRole', instanceProfile: 'LabInstanceProfile' },
+svc('node-iam', 'iam', 'AWS IAM (least-privilege roles, GitHub OIDC)', 2060, 1020, {
+  notes: 'library-ec2-role (one secret, one queue, covers/* only), separate Lambda execution roles, scheduler role, github-actions-library-deploy (OIDC, environment:production). The builder signs in as an IAM user with MFA, not root.',
+  config: { instanceRole: 'library-ec2-role', deployRole: 'github-actions-library-deploy (OIDC)' },
+});
+svc('node-budgets', 'budgets', 'AWS Budgets (monthly cost alert)', 2060, 60, {
+  notes: 'Monthly cost budget with email alerts (the account owner pays). All project resources are tagged Project = cst-library.',
 });
 
 // ---------- edges: main request path (Reserve a book) ----------
@@ -340,7 +344,8 @@ edge('node-lambda-reminders', 'node-cf', 'uu', 'HTTPS', 'request', '16. POST /ap
 edge('node-lambda-notifier', 'node-cloudwatch', 'dr', 'HTTPS', 'telemetry', '17. Lambda logs (email_sent / email_failed)', { critical: false });
 edge('node-dlq', 'node-cloudwatch', 'd', 'HTTPS', 'telemetry', '17. DLQ depth alarm (>= 1 message)', { critical: false });
 edge('node-cloudwatch', 'node-sns', 'r', 'HTTPS', 'event', '17. Alarm -> SNS topic library-alerts', { critical: false });
-edge('node-sns', 'node-team', 'r', 'SMTP', 'event', '17. Alarm email to every team member', { critical: false });
+edge('node-sns', 'node-team', 'r', 'SMTP', 'event', '17. Alarm email to the project owner', { critical: false });
+edge('node-budgets', 'node-team', 'd', 'SMTP', 'event', 'Monthly budget alert email', { critical: false });
 
 // ---------- edges: outbound internet (NAT) ----------
 edge('node-ec2-a', 'node-nat-a', 'u', 'HTTPS', 'request', 'Outbound only: EB agent, npm packages, SES API, Open Library ISBN lookup', { critical: false });
@@ -353,10 +358,10 @@ edge('node-waf', 'node-cf', 'd', 'HTTPS', 'dependency', 'WAF web ACL attached to
 edge('node-rt-public', 'node-igw', 'u', 'TCP', 'dependency', 'Public route table: 0.0.0.0/0 -> IGW', { critical: false });
 edge('node-rt-private', 'node-nat-a', 'u', 'TCP', 'dependency', 'Private route table: 0.0.0.0/0 -> NAT', { critical: false });
 edge('node-rt-private', 'node-s3-gw', 'r', 'TCP', 'dependency', 'Private route table: S3 prefix list -> gateway endpoint', { critical: false });
-edge('node-iam', 'node-asg', 'u', 'HTTPS', 'dependency', 'Instance profile LabInstanceProfile (Learner Lab)', { critical: false });
+edge('node-iam', 'node-asg', 'u', 'HTTPS', 'dependency', 'Instance profile library-ec2-role (least privilege)', { critical: false });
 
 // ---------- edges: deployment lane ----------
-edge('node-github', 'node-eb', 'l', 'HTTPS', 'request', 'CI/CD: session keys (GitHub secrets) -> upload bundle -> new EB version -> rolling deploy (auto rollback)', { critical: false });
+edge('node-github', 'node-eb', 'l', 'HTTPS', 'request', 'CI/CD: OIDC role -> upload bundle -> new EB version -> rolling deploy (auto rollback)', { critical: false });
 edge('node-github', 'node-lambda-notifier', 'u', 'HTTPS', 'request', 'CI/CD updates the Lambda code', { critical: false });
 edge('node-eb', 'node-asg', 'l', 'HTTPS', 'dependency', 'Elastic Beanstalk manages the Auto Scaling group', { critical: false });
 edge('node-eb', 'node-alb', 'u', 'HTTPS', 'dependency', 'Elastic Beanstalk manages the load balancer', { critical: false });
@@ -374,7 +379,7 @@ const draft = {
   },
   savedAt: new Date().toISOString(),
   state: {
-    draftName: 'CST-Library-Reservation-System-Final-LearnerLab',
+    draftName: 'CST-Library-Reservation-System-Final',
     nodes,
     edges,
     scenario: {

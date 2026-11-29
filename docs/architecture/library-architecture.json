@@ -8,9 +8,9 @@
     "builtAt": "2026-10-02T03:59:33.000Z",
     "draftVersion": 2
   },
-  "savedAt": "2026-11-27T15:45:37.515Z",
+  "savedAt": "2026-11-28T16:05:33.025Z",
   "state": {
-    "draftName": "CST-Library-Reservation-System-Final-LearnerLab",
+    "draftName": "CST-Library-Reservation-System-Final",
     "nodes": [
       {
         "id": "box-vpc",
@@ -20,7 +20,7 @@
           "y": 40
         },
         "data": {
-          "label": "Library VPC (us-east-1, 10.0.0.0/16)",
+          "label": "Library VPC (ap-south-1 Mumbai, 10.0.0.0/16)",
           "boundaryType": "vpc",
           "cidr": "10.0.0.0/16",
           "width": 1460,
@@ -51,7 +51,7 @@
           "y": 80
         },
         "data": {
-          "label": "Public subnet A (us-east-1a) 10.0.0.0/19",
+          "label": "Public subnet A (ap-south-1a) 10.0.0.0/19",
           "boundaryType": "public_subnet",
           "cidr": "10.0.0.0/19",
           "totalAddresses": 8192,
@@ -122,7 +122,7 @@
           "y": 80
         },
         "data": {
-          "label": "Public subnet B (us-east-1b) 10.0.32.0/19",
+          "label": "Public subnet B (ap-south-1b) 10.0.32.0/19",
           "boundaryType": "public_subnet",
           "cidr": "10.0.32.0/19",
           "totalAddresses": 8192,
@@ -193,7 +193,7 @@
           "y": 350
         },
         "data": {
-          "label": "Private app subnet A (us-east-1a) 10.0.64.0/19",
+          "label": "Private app subnet A (ap-south-1a) 10.0.64.0/19",
           "boundaryType": "private_subnet",
           "cidr": "10.0.64.0/19",
           "totalAddresses": 8192,
@@ -264,7 +264,7 @@
           "y": 350
         },
         "data": {
-          "label": "Private app subnet B (us-east-1b) 10.0.96.0/19",
+          "label": "Private app subnet B (ap-south-1b) 10.0.96.0/19",
           "boundaryType": "private_subnet",
           "cidr": "10.0.96.0/19",
           "totalAddresses": 8192,
@@ -335,7 +335,7 @@
           "y": 650
         },
         "data": {
-          "label": "Private DB subnet A (us-east-1a) 10.0.128.0/19",
+          "label": "Private DB subnet A (ap-south-1a) 10.0.128.0/19",
           "boundaryType": "private_subnet",
           "cidr": "10.0.128.0/19",
           "totalAddresses": 8192,
@@ -406,7 +406,7 @@
           "y": 650
         },
         "data": {
-          "label": "Private DB subnet B (us-east-1b) 10.0.160.0/19",
+          "label": "Private DB subnet B (ap-south-1b) 10.0.160.0/19",
           "boundaryType": "private_subnet",
           "cidr": "10.0.160.0/19",
           "totalAddresses": 8192,
@@ -477,7 +477,7 @@
           "y": 980
         },
         "data": {
-          "label": "sg-alb (ALB): HTTP 80 from CloudFront prefix list only",
+          "label": "sg-alb (library-alb): HTTP 80 from CloudFront prefix list only",
           "boundaryType": "security_group",
           "allowedProtocols": [
             "HTTP"
@@ -703,7 +703,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Students and staff search, reserve and track books; librarians manage the catalogue and circulation desk. They open https://dxxxx.cloudfront.net (AWS Academy Learner Lab: no custom domain, so no Route 53 / ACM)."
+          "notes": "Students and staff search, reserve and track books; librarians manage the catalogue and circulation desk. They open https://dxxxx.cloudfront.net (no custom domain, so no Route 53 / ACM; with a domain, add Route 53 + ACM in front of CloudFront)."
         },
         "zIndex": 10,
         "measured": {
@@ -737,7 +737,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Viewer HTTPS with the default CloudFront certificate (Learner Lab has no custom domain). Redirect HTTP -> HTTPS. Default behaviour -> ALB, CachingDisabled + AllViewer. /assets/* -> CachingOptimized. Origin = Elastic Beanstalk domain, HTTP 80 inside AWS. Real account: Route 53 + ACM and an HTTPS origin.",
+          "notes": "Viewer HTTPS with the default CloudFront certificate (no custom domain). Redirect HTTP -> HTTPS. Default behaviour -> ALB, CachingDisabled + AllViewer. /assets/* -> CachingOptimized. Origin = Elastic Beanstalk domain, HTTP 80 inside AWS. With a domain: Route 53 + ACM and an HTTPS origin.",
           "customConfig": {
             "behaviors": [
               {
@@ -750,7 +750,7 @@
                 "cachePolicy": "CachingOptimized"
               }
             ],
-            "origin": "cst-library-<group>.us-east-1.elasticbeanstalk.com (HTTP 80)",
+            "origin": "cst-library-<name>.ap-south-1.elasticbeanstalk.com (HTTP 80)",
             "certificate": "Default *.cloudfront.net",
             "priceClass": "NA, EU, Asia, ME, Africa"
           }
@@ -904,7 +904,7 @@
           "securityGroupIds": [
             "sg-alb"
           ],
-          "notes": "Created and managed by Elastic Beanstalk. HTTP :80 listener (users get HTTPS from CloudFront; no certificate without a domain in Learner Lab). Health check /api/health (checks the DB). Access logs -> S3 logs bucket. SG allows only the CloudFront origin-facing prefix list.",
+          "notes": "Created and managed by Elastic Beanstalk. HTTP :80 listener (users get HTTPS from CloudFront; an ALB certificate needs a domain). Health check /api/health (checks the DB). Access logs -> S3 logs bucket. SG allows only the CloudFront origin-facing prefix list.",
           "customConfig": {
             "listeners": [
               "HTTP 80 (from CloudFront only)"
@@ -987,7 +987,7 @@
           "securityGroupIds": [
             "sg-endpoints"
           ],
-          "notes": "Interface endpoints with private DNS: com.amazonaws.us-east-1.secretsmanager, .sqs, .logs, .monitoring. Keeps AWS API traffic inside the VPC. NAT is still needed for the EB agent and SES."
+          "notes": "Interface endpoints with private DNS: com.amazonaws.ap-south-1.secretsmanager, .sqs, .logs, .monitoring. Keeps AWS API traffic inside the VPC. NAT is still needed for the EB agent and SES."
         },
         "zIndex": 10,
         "measured": {
@@ -1024,11 +1024,11 @@
           "securityGroupIds": [
             "sg-app"
           ],
-          "notes": "Node.js 22 on Amazon Linux 2023. Express API + React SPA. No public IP, no SSH key, IMDSv2 only. Instance profile LabInstanceProfile (Learner Lab).",
+          "notes": "Node.js 22 on Amazon Linux 2023. Express API + React SPA. No public IP, no SSH key, IMDSv2 only. Instance profile library-ec2-role (least privilege).",
           "customConfig": {
             "instanceType": "t3.micro",
             "platform": "Node.js 22 on 64bit Amazon Linux 2023",
-            "instanceProfile": "LabInstanceProfile",
+            "instanceProfile": "library-ec2-role",
             "port": 8080,
             "publicIp": "none"
           }
@@ -1115,7 +1115,7 @@
           "customConfig": {
             "instanceType": "t3.micro",
             "platform": "Node.js 22 on 64bit Amazon Linux 2023",
-            "instanceProfile": "LabInstanceProfile",
+            "instanceProfile": "library-ec2-role",
             "port": 8080,
             "publicIp": "none"
           }
@@ -1430,7 +1430,7 @@
           "notes": "Cover uploads from the instances reach S3 without the NAT Gateway.",
           "customConfig": {
             "type": "Gateway",
-            "service": "com.amazonaws.us-east-1.s3",
+            "service": "com.amazonaws.ap-south-1.s3",
             "routeTable": "library-private-rt"
           }
         },
@@ -1902,7 +1902,7 @@
         },
         "data": {
           "serviceId": "user",
-          "label": "Project team (alarm emails)",
+          "label": "Project owner (alarm + budget emails)",
           "category": "Client / Ingress",
           "health": "healthy",
           "az": "Edge / Global",
@@ -1986,7 +1986,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "On push to main: test -> build -> package -> upload to S3 -> new EB version -> rolling deploy -> smoke test /api/health -> update both Lambdas. Learner Lab: signs in with the session keys stored as GitHub secrets (refreshed each session). Real account: OIDC role, no stored keys."
+          "notes": "On push to main: test -> build -> package -> upload to S3 -> new EB version -> rolling deploy -> smoke test /api/health -> update both Lambdas. Signs in with an OIDC role (github-actions-library-deploy): no AWS keys stored in GitHub. Manual approval on the production environment."
         },
         "zIndex": 10,
         "measured": {
@@ -2009,7 +2009,7 @@
         },
         "data": {
           "serviceId": "iam",
-          "label": "AWS IAM (LabRole / LabInstanceProfile)",
+          "label": "AWS IAM (least-privilege roles, GitHub OIDC)",
           "category": "Security, Identity & Compliance",
           "health": "healthy",
           "az": "Edge / Global",
@@ -2020,11 +2020,45 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Learner Lab cannot create roles: LabRole is used by Elastic Beanstalk, both Lambdas and the scheduler, and LabInstanceProfile by the EC2 instances. Real-account design: library-ec2-role (one secret, one queue, covers/* only), separate Lambda roles, GitHub OIDC deploy role.",
+          "notes": "library-ec2-role (one secret, one queue, covers/* only), separate Lambda execution roles, scheduler role, github-actions-library-deploy (OIDC, environment:production). The builder signs in as an IAM user with MFA, not root.",
           "customConfig": {
-            "labRole": "LabRole",
-            "instanceProfile": "LabInstanceProfile"
+            "instanceRole": "library-ec2-role",
+            "deployRole": "github-actions-library-deploy (OIDC)"
           }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-budgets",
+        "type": "serviceNode",
+        "position": {
+          "x": 2060,
+          "y": 60
+        },
+        "data": {
+          "serviceId": "budgets",
+          "label": "AWS Budgets (monthly cost alert)",
+          "category": "Cloud Financial Management",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "Monthly cost budget with email alerts (the account owner pays). All project resources are tagged Project = cst-library."
         },
         "zIndex": 10,
         "measured": {
@@ -2947,7 +2981,33 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "17. Alarm email to every team member"
+          "description": "17. Alarm email to the project owner"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-budgets",
+        "sourceHandle": "source-bottom",
+        "target": "node-team",
+        "targetHandle": "target-top",
+        "id": "edge-node-budgets-node-team",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "SMTP",
+          "transport": "SMTP",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Monthly budget alert email"
         }
       },
       {
@@ -3181,7 +3241,7 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "Instance profile LabInstanceProfile (Learner Lab)"
+          "description": "Instance profile library-ec2-role (least privilege)"
         }
       },
       {
@@ -3207,7 +3267,7 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "CI/CD: session keys (GitHub secrets) -> upload bundle -> new EB version -> rolling deploy (auto rollback)"
+          "description": "CI/CD: OIDC role -> upload bundle -> new EB version -> rolling deploy (auto rollback)"
         }
       },
       {

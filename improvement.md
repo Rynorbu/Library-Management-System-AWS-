@@ -19,7 +19,7 @@ What needs work is mostly **the drawing and a few details**:
 | 🔴 1 | **Draw the missing data flows**: app → SQS → Lambda → SES, EventBridge → Lambda, app → Secrets Manager, CloudWatch → SNS. Arrows 1, 11, 12 and 13 are missing. | The event-driven pipeline is your strongest feature (slide 8), but the diagram doesn't show it. *Architecture Design 2*, *Diagrams 2* |
 | 🔴 2 | **Fix wrong placements**: WAF and the Internet Gateway are drawn *inside* a subnet; Lambda is drawn *inside* the VPC (your code runs it outside) | A marker who knows AWS will spot these. *Architecture Design* |
 | 🔴 3 | **Fix the database password rotation bug** (section 4, C1). RDS rotates the managed secret every 7 days by default, and the app reads it only once at start-up. | The app could break during the demo week. *Code Quality & SDK Usage*, *Functional* |
-| 🟠 4 | **Adapt to AWS Academy Learner Lab** (section 8): us-east-1 instead of Mumbai, no Route 53 + ACM (no domain; CloudFront's default HTTPS), `LabRole` instead of custom roles, session keys instead of OIDC, SES sandbox, limited credit | Every change must be explained in "changes from the proposal", or the marker sees a mismatch |
+| 🟠 4 | **Work safely in a friend's AWS account** (section 8): check your IAM permissions first, agree a budget, tag everything `Project = cst-library`, and use **no domain** (CloudFront's default HTTPS) unless you already own one | Avoids blocked steps and a surprise bill for your friend |
 | 🟠 5 | **Settle the proposal's "either/or" choices**: PostgreSQL (not "MySQL / PostgreSQL"), GitHub Actions (not "or CodePipeline"), one NAT vs two NATs | Implementation must match one clear design |
 | 🟠 6 | **Code-quality fixes** (section 4): duplicate-email race, RDS TLS verification, tests + lint in CI, pipeline fixes | *Code Quality 2*, *Deployment 2* |
 | 🟢 7 | Show the **CI/CD pipeline, S3 gateway endpoint, DLQ, security groups and the browser → S3 cover download** in the diagram | *Service Integration 4*, *Diagrams 2* |
@@ -51,7 +51,7 @@ What needs work is mostly **the drawing and a few details**:
 | D7 | NAT Gateway in **both** AZs | Slide 6 says "**One NAT Gateway**" (cost control). The diagram and the slide disagree. | Draw NAT-B **dashed** with the label "scale-up (second NAT)". Private app subnet B routes to NAT-A until then. |
 | D8 | Line labels | EC2 → ElastiCache is labelled **HTTPS** and the replica line too. Redis is **TCP 6379** and PostgreSQL is **TCP 5432 (TLS)**. | Correct the protocol and port labels on every line: HTTPS 443, HTTP 8080, TCP 5432, TCP 6379. |
 | D9 | S3 arrow (10) goes straight out of the VPC | The proposal mentions a **free S3 gateway endpoint**, but it isn't drawn. Also, **browsers download covers directly from S3** (presigned URLs), not through the app. | Add the **S3 Gateway Endpoint** on the private route table. Add a dotted arrow **Browser → S3 (presigned URL, GET cover)**. |
-| D10 | Route 53 + ACM in one icon before CloudFront | Fine if you have a domain. Note that the **ACM certificate for CloudFront must be in us-east-1**, and the ALB needs a second certificate in ap-south-1. | **Learner Lab: remove Route 53 + ACM** (no domain can be registered). Users go straight to CloudFront's default `*.cloudfront.net` HTTPS. |
+| D10 | Route 53 + ACM in one icon before CloudFront | Fine if you have a domain. Note that the **ACM certificate for CloudFront must be in us-east-1**, and the ALB needs a second certificate in ap-south-1. | Keep it **only if you own a domain** (section 3.2). Otherwise remove Route 53 + ACM, and users go straight to CloudFront's default `*.cloudfront.net` HTTPS. |
 | D11 | The ALB can be reached directly from the internet | There is nothing stopping someone from bypassing CloudFront and WAF. | Label the ALB security group: "**inbound only from CloudFront** (managed prefix list)". |
 | D12 | ElastiCache only in AZ-A | Acceptable for cost, but it is a single point of failure for the cache. The app already **falls back to memory** if Redis is down (`server/src/services/cache.js`). | Label it "single node; app falls back to in-memory cache if it fails". That turns a weakness into a design decision. |
 | D13 | VPC interface endpoints "CloudWatch" | "CloudWatch" isn't one endpoint. Logs and metrics are **two**: `logs` and `monitoring`. | Label the endpoints: `secretsmanager`, `sqs`, `logs`, `monitoring`. |
@@ -75,30 +75,30 @@ What needs work is mostly **the drawing and a few details**:
 | **S3 (logs bucket)** | **Add** | ALB access logs + a lifecycle rule to Glacier, which makes slide-7 notes "old data moves to cheaper storage classes" true. |
 | SQS + **DLQ** | **Keep** | Draw the DLQ separately. |
 | Lambda × 2 | **Keep, and move it outside the VPC in the diagram** | Node.js 22 runtime. |
-| SES | **Keep** | Learner Lab can't leave the **sandbox**: verify every demo recipient. |
+| SES | **Keep** | Request production access **now** (it can take days); until then verify every demo recipient. |
 | EventBridge **Scheduler** | **Keep** | Use the time zone **Asia/Thimphu** in the schedule. |
 | Secrets Manager | **Keep** | Fix the rotation handling (C1). |
 | CloudFront | **Keep** | Gives HTTPS and caching. |
 | **AWS WAF** | **Change: attach it to CloudFront, not the ALB** | One web ACL at the edge blocks attacks before they reach your VPC, and the ALB is locked to CloudFront anyway. If the console offers CloudFront's **flat-rate Free plan**, choose it; WAF is included. |
-| Route 53 + ACM | **Remove (Learner Lab)** | No domain registration in the lab. Mention them as "real-account design". |
+| Route 53 + ACM | **Only with a domain** (3.2) | Without one, drop them and explain it in "changes from the proposal". |
 | VPC interface endpoints | **Keep, but demo week only** | About $0.01/hour per endpoint per AZ: 4 endpoints × 2 AZs ≈ **$60/month** if left on. Note: the instances **still need NAT** (Elastic Beanstalk agent, npm install, SES), so endpoints are a security and latency improvement, not a NAT replacement. |
 | NAT Gateway | **One** (second = scale-up) | Matches slide 6. |
 | CloudWatch Logs, metrics, alarms, dashboard | **Keep, and add a dashboard** | Dashboard screenshots are strong evidence. |
 | SNS | **Keep** | Alarm emails to the team. |
-| IAM | **`LabRole` / `LabInstanceProfile` in the lab** | Role creation is blocked. Show the least-privilege roles + GitHub OIDC as the real-account design (`implementation.md` §8.1). |
+| IAM (instance role, Lambda roles, **GitHub OIDC role**) | **Keep** | No access keys anywhere. Needs IAM permissions on your user (`implementation.md` §2.2, Appendix D). |
 | **GitHub Actions** | **Choose this** (remove "or CodePipeline") | It is already written (`.github/workflows/deploy.yml`). |
 | Cognito | **Remove from the slides** (or mark "future work") | The app uses its own JWT auth. Don't promise what you won't build. |
-| AWS Budgets | **Not available in Learner Lab** | Track the lab credit each session instead (`implementation.md` §2.1). |
+| **AWS Budgets** | **Add** | Your friend pays, so set an alert to both of you. Needs billing access for IAM users (`implementation.md` §2.3). |
 | ECS / EKS | **Don't add** | The proposal chose Beanstalk with reasons. Mention them only in "alternatives considered". |
 
 Total: about **20 AWS services**, which is above the "more than 15" promised.
 
-### 3.2 The domain decision (decided: no domain, because of Learner Lab)
+### 3.2 The domain decision
 
 | Option | Cost | What you get |
 |---|---|---|
-| A. Get a domain (real account only) | A cheap domain + a Route 53 hosted zone at $0.50/month | `library.<domain>` → Route 53 → CloudFront (ACM cert in us-east-1) → ALB (ACM cert in the region), HTTPS end to end. **Not possible in Learner Lab.** Describe it as the real-account design. |
-| **✅ B. No domain (chosen)** | $0 | CloudFront's default certificate on `dxxxx.cloudfront.net`. HTTPS for users, and HTTP from CloudFront to the ALB, which only CloudFront can reach. **Route 53 + ACM are removed from the diagram** and explained under "changes from the proposal". |
+| A. Own domain | ~$10–15/year + a Route 53 hosted zone at $0.50/month | `library.<domain>` → Route 53 → CloudFront (ACM cert in us-east-1) → ALB (ACM cert in ap-south-1), HTTPS end to end. Matches the proposal diagram. |
+| **B. No domain (recommended: free, simplest)** | $0 | CloudFront's default certificate on `dxxxx.cloudfront.net`. HTTPS for users, and HTTP from CloudFront to the ALB, which only CloudFront can reach. **Route 53 + ACM are removed from the diagram** and explained under "changes from the proposal". |
 
 `implementation.md` Part 3 and Part 11 give the steps.
 
@@ -106,9 +106,9 @@ Total: about **20 AWS services**, which is above the "more than 15" promised.
 
 | # | Flow | Protocol |
 |---|---|---|
-| 1–2 | Student opens `https://dxxxx.cloudfront.net` (Learner Lab: no custom domain, so no Route 53 step) | — |
+| 1–2 | Student opens `https://dxxxx.cloudfront.net` (with a domain: `library.<domain>`, resolved by **Route 53**) | DNS |
 | 3 | **CloudFront** ends HTTPS (default certificate), **WAF** inspects the request, and static `/assets/*` comes from the edge cache | HTTPS 443 |
-| 4 | CloudFront forwards `/api/*` and pages to the **ALB** through the Internet Gateway. The ALB only accepts the CloudFront prefix list. | HTTP 80 (inside AWS) |
+| 4 | CloudFront forwards `/api/*` and pages to the **ALB** through the Internet Gateway. The ALB only accepts the CloudFront prefix list. | HTTP 80 (HTTPS 443 with a domain) |
 | 5 | The ALB sends the request to a healthy **EC2 instance in either AZ** (Elastic Beanstalk, Auto Scaling 2–4) | HTTP 8080 |
 | 6 | At start-up, each instance reads the DB credentials from **Secrets Manager** (through the interface endpoint) | HTTPS 443 |
 | 7 | Catalogue reads are served from **ElastiCache** when cached | TCP 6379 (TLS) |
@@ -121,10 +121,10 @@ Total: about **20 AWS services**, which is above the "more than 15" promised.
 | 15 | The Lambda reports `sent` / `failed` back to the app (`/api/internal/...`, shared token) → shown in the librarian's Email log | HTTPS |
 | 16 | **EventBridge Scheduler** (08:00 Asia/Thimphu) → reminders **Lambda** → `/api/internal/jobs/daily` (expires holds, queues reminders) | HTTPS |
 | 17 | Logs and metrics → **CloudWatch** → alarms → **SNS** → team email | — |
-| — | *Deployment lane:* **GitHub Actions** → session keys (lab) / OIDC role (real account) → S3 bundle → **Elastic Beanstalk** rolling deploy (auto-rollback) → updates the Lambdas | — |
+| — | *Deployment lane:* **GitHub Actions** → OIDC role → S3 bundle → **Elastic Beanstalk** rolling deploy (auto-rollback) → updates the Lambdas | — |
 | — | *Outbound only:* private instances → **NAT Gateway** → internet (EB agent, npm packages, SES API) | — |
 
-### 3.4 Cost of the full design (approx., check in the AWS Pricing Calculator; us-east-1 is slightly cheaper than ap-south-1)
+### 3.4 Cost of the full design (approx., ap-south-1, check in the AWS Pricing Calculator)
 
 | Item | Build weeks | Demo week (full diagram) |
 |---|---|---|
@@ -150,7 +150,7 @@ Turn on the full design only for the days you test and present it, then scale ba
 | C2 | **Duplicate emails with 2+ instances.** `retryPending()` selects `queued` rows **without locking**, and every instance runs it every minute. | `server/src/services/notificationService.js:124`, `server/src/jobs.js:23` | Claim rows atomically: `UPDATE notifications SET attempts = attempts + 1 WHERE id IN (SELECT id … FOR UPDATE SKIP LOCKED LIMIT 50) RETURNING *` | 🟠 |
 | C3 | **RDS TLS is not verified** (`rejectUnauthorized: false`) | `server/src/db/index.js:12,24,38,54` | Bundle the RDS CA (`global-bundle.pem`), use `ssl: { ca, rejectUnauthorized: true }` | 🟠 |
 | C4 | **No automated tests in the pipeline.** Only the concurrency script exists. | `.github/workflows/deploy.yml` | Add a `test` job: ESLint + a few API tests (register/login, reserve, waitlist, return → promotion) against a Postgres **service container**. `deploy` runs only if tests pass. | 🟠 |
-| C5 | **Workflow bugs.** (a) the commit message goes unquoted into a shell command; it breaks on quotes or more than 200 characters and allows injection. (b) the OIDC trust in `docs/DEPLOYMENT.md` uses `ref:refs/heads/main`, but the job runs in `environment: production`, so the token's subject is `repo:…:environment:production`. (c) Node 20. | `.github/workflows/deploy.yml`, `docs/DEPLOYMENT.md` | (a) `--description "commit ${GITHUB_SHA::7}"` (b) Learner Lab: switch the workflow to session keys (`implementation.md` §12.1); keep the corrected OIDC trust as the real-account design (c) `node-version: 22` | 🟠 |
+| C5 | **Workflow bugs.** (a) the commit message goes unquoted into a shell command; it breaks on quotes or more than 200 characters and allows injection. (b) the OIDC trust in `docs/DEPLOYMENT.md` uses `ref:refs/heads/main`, but the job runs in `environment: production`, so the token's subject is `repo:…:environment:production`. (c) Node 20. | `.github/workflows/deploy.yml`, `docs/DEPLOYMENT.md` | (a) `--description "commit ${GITHUB_SHA::7}"` (b) the trust policy in `implementation.md` §12.3 (c) `node-version: 22` | 🟠 |
 | C6 | **Client IP behind CloudFront.** `trust proxy` is `1`, so with CloudFront in front, every user looks like a CloudFront IP. The login rate limiter then blocks everyone together. | `server/src/app.js:27` | Set it to `2` (or make it an env var `TRUST_PROXY_HOPS`). Also set `AUTH_RATE_LIMIT` higher, because a whole campus shares one public IP. | 🟠 |
 | C7 | `/api/internal/*` is reachable from the internet (token-protected only) | `server/src/app.js:66` | Keep the token, but store it in **Secrets Manager**. Add a **WAF rule**: block `/api/internal/*` requests that have no `X-Internal-Token` header. Don't block the path completely, because both Lambdas call it through CloudFront. | 🟢 |
 | C8 | Logs are plain text | `server/src/app.js` (morgan) | JSON logs in production, so you can query them in CloudWatch Logs Insights | 🟢 |
@@ -171,7 +171,7 @@ Overall: **clear story, good problem statement, strong reservation-flow slide.**
 | 2 & 3. Problem | ❌ **The same slide appears twice.** Delete one. The content is good (today vs with the system). |
 | 4. Objectives | The "AWS objectives (measurable)" are **not measurable yet**: they describe features, not targets. Add numbers, e.g. *survives the loss of one AZ with < 2 min interruption*, *0 double bookings with 30 simultaneous requests*, *emails delivered < 60 s after the action*, *p95 page response < 500 ms*, *cost < $X per month*. Then **measure them** in testing and show "target vs result" in the final presentation. |
 | 5. Services | (1) **"RDS MySQL / PostgreSQL"**: choose **PostgreSQL**. (2) **"GitHub Actions or CodePipeline"**: choose **GitHub Actions**. (3) **Cognito (optional)**: remove it or move it to future work. (4) **ElastiCache, CloudFront, WAF, VPC endpoints and Budgets** are in the diagram but **missing from this list**. (5) The hand-drawn boxes are fine, but use **AWS icons** for a professional look. |
-| 6. Feasibility | Good risk table. Fix: "No servers to patch: EB…" (EB runs EC2, so say "managed platform updates patch the EC2 instances"). "One NAT Gateway" contradicts the diagram (see D7). **Add a cost number** (section 3.4). Add the **SES sandbox** status (verified addresses) and the **region**: Mumbai measured lowest latency from Bhutan, but **Learner Lab only allows us-east-1**, so the final presentation must say so. |
+| 6. Feasibility | Good risk table. Fix: "No servers to patch: EB…" (EB runs EC2, so say "managed platform updates patch the EC2 instances"). "One NAT Gateway" contradicts the diagram (see D7). **Add a cost number** (section 3.4). Add the **SES sandbox** status (verified addresses) and the **region**: Mumbai, measured lowest latency from Bhutan. |
 | 7. Architecture | See section 2. On a slide the diagram text is **unreadable**. Use the whole slide, remove the title bar, or split it into "network view" and "request flow". Add the legend. |
 | 8. Reservation flow | ✅ The best slide. Small fix: step 5 says "logged in the database". It is the **Lambda's callback** that updates the status, so add "(Lambda reports back to the app)". |
 | 9. Outcomes | Good mapping of quality → architecture. Make each box **measurable** (same targets as slide 4), so the final presentation can show ✅ / ❌ per outcome. |
@@ -197,51 +197,22 @@ Overall: **clear story, good problem statement, strong reservation-flow slide.**
 
 ## 7. Decisions to make this week
 
-1. ✅ **Domain:** decided, none (Learner Lab). Route 53 + ACM are removed from the diagram.
-2. ✅ **Account:** AWS Academy **Learner Lab**. See section 8 and `implementation.md`. **Check your lab's Readme** against the table in section 8, especially Multi-AZ RDS, read replicas, ElastiCache, WAF and interface endpoints.
+1. **Domain:** none unless you already own one (section 3.2).
+2. ✅ **Account:** a friend's normal AWS account, you as an IAM user, region **ap-south-1**. **Check your IAM permissions first** (`implementation.md` §2.2) and agree the budget with your friend.
 3. **Who does what?** Suggested split: (1) network + DB + security, (2) Beanstalk + CI/CD, (3) SQS/Lambda/SES/EventBridge + monitoring, (4) code fixes + tests + diagrams + report. Everyone presents their own part.
 4. **Budget limit** for the AWS Budget alert.
 
 ---
 
-## 8. AWS Academy Learner Lab: what changes and why
+## 8. Working in a friend's AWS account (as an IAM user)
 
-The proposal assumed a normal AWS account. In Learner Lab these items **must** change. Each one goes in the report's "Changes from the proposal", stated as **a lab constraint, not a design choice**, together with what you would do in a real account.
-
-| Proposal / design | In Learner Lab | Real-account design (say this in the report) |
-|---|---|---|
-| Region **ap-south-1 (Mumbai)**, measured fastest from Bhutan | **us-east-1** (the lab only allows us-east-1 / us-west-2) | Mumbai. Show the latency table: CloudFront's edge cache hides part of the distance for static files. |
-| Route 53 + ACM, `library.<domain>` | **Removed**: no domain registration | Route 53 hosted zone, ACM in us-east-1 (CloudFront) + the region (ALB), HTTPS to the origin |
-| ALB HTTPS 443 | **HTTP 80**, only from CloudFront (prefix-list SG); users still get HTTPS from CloudFront | HTTPS listener with an ACM certificate |
-| Custom least-privilege IAM roles | **`LabRole` + `LabInstanceProfile`** (role creation blocked) | `library-ec2-role` with one secret, one queue, `covers/*` only |
-| GitHub Actions with **OIDC** (no stored keys) | **Session keys in GitHub secrets**, refreshed every ~4 h session | OIDC role trusted for `environment:production` |
-| SES production access | **Sandbox only**: verified recipients | Production access + verified domain with DKIM |
-| AWS Budgets / Cost Explorer | **Not available**: track the lab credit per session | Budget alert + Cost Explorer |
-| Always-on system | **EC2 stops when the session ends** (~4 h). The NAT/ALB/RDS keep using credit. | 24/7 |
-
-### Services to check in your lab's Readme (they vary between classes)
-| Service / feature | Expected | If blocked |
-|---|---|---|
-| Elastic Beanstalk (with `LabRole` / `LabInstanceProfile`) | ✅ normally works | Critical: ask your lecturer |
-| RDS PostgreSQL db.t4g/t3.micro | ✅ | Use t3.micro |
-| RDS **Multi-AZ**, **read replica** | usually ✅ | Screenshot the error, keep them in the design as "scale-up" |
-| Secrets Manager (RDS-managed secret) | usually ✅ | Self-managed secret (`implementation.md` §5.2 note) |
-| ElastiCache | usually ✅ (small nodes) | The app falls back to its memory cache. Explain it. |
-| SQS, SNS, Lambda, CloudWatch, S3 | ✅ | — |
-| SES | ✅ sandbox | — |
-| EventBridge Scheduler with `LabRole` | sometimes refused | Classic EventBridge rule (`implementation.md` §10.4) |
-| CloudFront | ✅ | Serve straight from the EB URL (HTTP) and explain it |
-| WAF | varies | Skip it; keep it in the design |
-| VPC interface endpoints, NAT | ✅ (costs credit) | — |
-
-### Credit budget (approx., us-east-1)
-| Item | per day |
+| Topic | What to do |
 |---|---|
-| NAT Gateway | ~$1.10 |
-| ALB | ~$0.55 |
-| 2 × EC2 t3.micro | ~$0.50 |
-| RDS db.t4g.micro single-AZ | ~$0.40 |
-| **Core total** | **~$2.5/day** |
-| + Multi-AZ, replica, ElastiCache, 4 endpoints × 2 AZ, 2nd NAT, WAF | **+ ~$4/day** |
-
-With a $50 credit: build the core about 10 days before the demo, add the extras 2–3 days before, and **pause** (terminate EB, delete NAT) on days you don't work. Running out of credit disables the account and deletes your work.
+| **Permissions** | Check IAM → Users → you → Permissions. `AdministratorAccess` covers everything. With `PowerUserAccess` you can't create IAM roles or the GitHub OIDC provider: ask your friend (list in `implementation.md` Appendix D). |
+| **Money** | Your friend pays. Agree a limit first (≈ $40–55 for the whole project), set an AWS Budget alert to both of you, build the core ~10 days before the demo, add the extras 2–3 days before, and pause on idle days (`implementation.md` Part 16). |
+| **Billing visibility** | IAM users only see Billing/Budgets/Cost Explorer after the **root user** enables IAM access to billing. Ask your friend, or let them send you the cost screenshot. |
+| **Don't touch their resources** | Prefix every name with `library` / `cst-library`, tag `Project = cst-library`, use your own VPC. At the end, check Tag Editor shows nothing left. |
+| **Shared limits** | 5 VPCs and 5 Elastic IPs per region by default. If your friend uses Mumbai, check before Part 4. |
+| **Shared GitHub OIDC provider** | An account has one per URL. Reuse it if it exists, and don't delete it at teardown. |
+| **Security** | MFA on your IAM user, no access keys in Git, and remove your admin rights after the project. |
+| **Report** | Say the project was deployed in a sponsored AWS account using an IAM user with MFA (not root), which is good practice. |

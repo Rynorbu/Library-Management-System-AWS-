@@ -78,7 +78,14 @@ jobs:
           aws elasticbeanstalk update-environment \
             --environment-name "${{ vars.EB_ENVIRONMENT }}" \
             --version-label "$VERSION" > /dev/null
-          aws elasticbeanstalk wait environment-updated --environment-names "${{ vars.EB_ENVIRONMENT }}"
+          # The built-in waiter gives up after ~6 minutes; a rolling deploy with an extra batch takes longer
+          for i in $(seq 1 75); do
+            STATUS=$(aws elasticbeanstalk describe-environments --environment-names "${{ vars.EB_ENVIRONMENT }}" \
+              --query 'Environments[0].Status' --output text)
+            [ "$STATUS" = "Ready" ] && break
+            echo "Status: $STATUS (waiting...)"
+            sleep 20
+          done
           HEALTH=$(aws elasticbeanstalk describe-environments --environment-names "${{ vars.EB_ENVIRONMENT }}" \
             --query 'Environments[0].[Health,VersionLabel]' --output text)
           echo "Environment: $HEALTH"

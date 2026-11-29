@@ -1,0 +1,25 @@
+# Copy to terraform.tfvars (git-ignored) and fill in your values.
+
+# Unique Elastic Beanstalk sub-domain in ap-south-1. Check it is free:
+#   aws elasticbeanstalk check-dns-availability --cname-prefix cst-library-yourname --region ap-south-1
+eb_cname_prefix = "cst-library-yourname"
+
+# SES: the sender + every demo recipient (Gmail "+" aliases all land in one inbox)
+ses_sender_email = "yourname@gmail.com"
+ses_recipient_emails = [
+  "yourname+studenta@gmail.com",
+  "yourname+studentb@gmail.com",
+  "yourname+librarian@gmail.com",
+]
+
+# Alarm + budget emails (confirm the SNS subscription email)
+alert_email = "yourname@gmail.com"
+
+github_repo = "Rynorbu/Library-Management-System-AWS-"
+
+# If the account already has a GitHub OIDC provider (IAM -> Identity providers), set this to false
+create_github_oidc_provider = true
+
+# Set false if your IAM user gets "AccessDenied" on Budgets
+enable_budget    = true
+budget_limit_usd = 50
