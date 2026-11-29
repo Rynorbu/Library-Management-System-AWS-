@@ -22,6 +22,11 @@ export const config = {
   databaseReadUrl: process.env.DATABASE_READ_URL || '',
   dbSecretArn: process.env.DB_SECRET_ARN || '',
   dbSsl: bool(process.env.DB_SSL, false),
+  // PEM bundle used to verify the RDS TLS certificate (bundled in server/certs)
+  dbSslCa: process.env.DB_SSL_CA || '',
+
+  // Proxies in front of the app: CloudFront + ALB = 2 (1 for local / ALB only)
+  trustProxyHops: Number(process.env.TRUST_PROXY_HOPS || (isProd ? 2 : 1)),
 
   // AWS integrations - each one is optional and falls back to a local implementation
   awsRegion: process.env.AWS_REGION || 'ap-south-1',

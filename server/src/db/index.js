@@ -1,4 +1,6 @@
 import pg from 'pg';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { config } from '../config.js';
 import { getDbSecret } from '../services/secrets.js';
 
@@ -8,8 +10,24 @@ pg.types.setTypeParser(20, (v) => parseInt(v, 10));
 let pool;
 let readPool;
 
+// Amazon RDS CA bundle (https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem)
+const DEFAULT_CA = fileURLToPath(new URL('../../certs/rds-global-bundle.pem', import.meta.url));
+
+/**
+ * TLS options for RDS: the server certificate is verified against the RDS CA bundle
+ * (and the host name is checked), so a man-in-the-middle cannot pose as the database.
+ */
+export function rdsSsl() {
+  const caPath = config.dbSslCa || DEFAULT_CA;
+  if (!existsSync(caPath)) {
+    console.warn(`[db] RDS CA bundle not found at ${caPath}: TLS is used without certificate verification`);
+    return { rejectUnauthorized: false };
+  }
+  return { ca: readFileSync(caPath, 'utf8'), rejectUnauthorized: true };
+}
+
 async function resolveConnection() {
-  const ssl = config.dbSsl ? { rejectUnauthorized: false } : undefined;
+  const ssl = config.dbSsl ? rdsSsl() : undefined;
 
   // 1. AWS Secrets Manager (recommended for production)
   if (config.dbSecretArn) {
@@ -21,7 +39,7 @@ async function resolveConnection() {
       user: s.username,
       password: s.password,
       database: s.dbname || s.database || process.env.DB_NAME || 'library',
-      ssl: ssl ?? { rejectUnauthorized: false },
+      ssl: ssl ?? rdsSsl(),
     };
   }
   // 2. Explicit connection string
@@ -35,7 +53,7 @@ async function resolveConnection() {
       user: process.env.RDS_USERNAME,
       password: process.env.RDS_PASSWORD,
       database: process.env.RDS_DB_NAME,
-      ssl: ssl ?? { rejectUnauthorized: false },
+      ssl: ssl ?? rdsSsl(),
     };
   }
   // 4. Local defaults (docker-compose)
@@ -51,7 +69,7 @@ export async function initDb() {
   readPool = config.databaseReadUrl
     ? new pg.Pool({
         connectionString: config.databaseReadUrl,
-        ssl: config.dbSsl ? { rejectUnauthorized: false } : undefined,
+        ssl: config.dbSsl ? rdsSsl() : undefined,
         max: 10,
       })
     : pool;

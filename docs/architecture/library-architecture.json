@@ -8,7 +8,7 @@
     "builtAt": "2026-10-02T03:59:33.000Z",
     "draftVersion": 2
   },
-  "savedAt": "2026-11-28T16:05:33.025Z",
+  "savedAt": "2026-11-29T09:06:08.184Z",
   "state": {
     "draftName": "CST-Library-Reservation-System-Final",
     "nodes": [
@@ -20,28 +20,28 @@
           "y": 40
         },
         "data": {
-          "label": "Library VPC (ap-south-1 Mumbai, 10.0.0.0/16)",
+          "label": "Library VPC  10.0.0.0/16  (ap-south-1 Mumbai, 2 Availability Zones)",
           "boundaryType": "vpc",
           "cidr": "10.0.0.0/16",
           "width": 1460,
-          "height": 900,
+          "height": 1060,
           "isSimulating": false,
           "simulationStatus": "idle"
         },
         "style": {
           "width": 1460,
-          "height": 900
+          "height": 1060
         },
         "draggable": true,
         "selectable": true,
         "zIndex": -5,
         "measured": {
           "width": 1460,
-          "height": 900
+          "height": 1060
         },
         "selected": false,
         "width": 1460,
-        "height": 900
+        "height": 1060
       },
       {
         "id": "box-public-a",
@@ -51,7 +51,7 @@
           "y": 80
         },
         "data": {
-          "label": "Public subnet A (ap-south-1a) 10.0.0.0/19",
+          "label": "Public subnet A  10.0.0.0/19  (ap-south-1a)",
           "boundaryType": "public_subnet",
           "cidr": "10.0.0.0/19",
           "totalAddresses": 8192,
@@ -93,26 +93,26 @@
             "end": "10.0.31.254"
           },
           "az": "AZ-A",
-          "routeTable": "library-public-rt (0.0.0.0/0 -> library-igw)",
+          "routeTable": "library-public-rt: 0.0.0.0/0 -> library-igw",
           "width": 680,
-          "height": 240,
+          "height": 270,
           "isSimulating": false,
           "simulationStatus": "idle"
         },
         "style": {
           "width": 680,
-          "height": 240
+          "height": 270
         },
         "draggable": true,
         "selectable": true,
         "zIndex": -3,
         "measured": {
           "width": 680,
-          "height": 240
+          "height": 270
         },
         "selected": false,
         "width": 680,
-        "height": 240
+        "height": 270
       },
       {
         "id": "box-public-b",
@@ -122,7 +122,7 @@
           "y": 80
         },
         "data": {
-          "label": "Public subnet B (ap-south-1b) 10.0.32.0/19",
+          "label": "Public subnet B  10.0.32.0/19  (ap-south-1b)",
           "boundaryType": "public_subnet",
           "cidr": "10.0.32.0/19",
           "totalAddresses": 8192,
@@ -164,36 +164,36 @@
             "end": "10.0.63.254"
           },
           "az": "AZ-B",
-          "routeTable": "library-public-rt (0.0.0.0/0 -> library-igw)",
+          "routeTable": "library-public-rt: 0.0.0.0/0 -> library-igw",
           "width": 690,
-          "height": 240,
+          "height": 270,
           "isSimulating": false,
           "simulationStatus": "idle"
         },
         "style": {
           "width": 690,
-          "height": 240
+          "height": 270
         },
         "draggable": true,
         "selectable": true,
         "zIndex": -3,
         "measured": {
           "width": 690,
-          "height": 240
+          "height": 270
         },
         "selected": false,
         "width": 690,
-        "height": 240
+        "height": 270
       },
       {
         "id": "box-app-a",
         "type": "boundaryNode",
         "position": {
           "x": 90,
-          "y": 350
+          "y": 380
         },
         "data": {
-          "label": "Private app subnet A (ap-south-1a) 10.0.64.0/19",
+          "label": "Private app subnet A  10.0.64.0/19  (ap-south-1a)",
           "boundaryType": "private_subnet",
           "cidr": "10.0.64.0/19",
           "totalAddresses": 8192,
@@ -235,36 +235,36 @@
             "end": "10.0.95.254"
           },
           "az": "AZ-A",
-          "routeTable": "library-private-rt (0.0.0.0/0 -> NAT-A; S3 prefix list -> S3 gateway endpoint)",
+          "routeTable": "library-private-app-a-rt: 0.0.0.0/0 -> NAT-A; S3 prefix list -> S3 gateway endpoint",
           "width": 680,
-          "height": 270,
+          "height": 380,
           "isSimulating": false,
           "simulationStatus": "idle"
         },
         "style": {
           "width": 680,
-          "height": 270
+          "height": 380
         },
         "draggable": true,
         "selectable": true,
         "zIndex": -3,
         "measured": {
           "width": 680,
-          "height": 270
+          "height": 380
         },
         "selected": false,
         "width": 680,
-        "height": 270
+        "height": 380
       },
       {
         "id": "box-app-b",
         "type": "boundaryNode",
         "position": {
           "x": 800,
-          "y": 350
+          "y": 380
         },
         "data": {
-          "label": "Private app subnet B (ap-south-1b) 10.0.96.0/19",
+          "label": "Private app subnet B  10.0.96.0/19  (ap-south-1b)",
           "boundaryType": "private_subnet",
           "cidr": "10.0.96.0/19",
           "totalAddresses": 8192,
@@ -306,36 +306,36 @@
             "end": "10.0.127.254"
           },
           "az": "AZ-B",
-          "routeTable": "library-private-rt (0.0.0.0/0 -> NAT-A; S3 prefix list -> S3 gateway endpoint)",
+          "routeTable": "library-private-app-b-rt: 0.0.0.0/0 -> NAT-B; S3 prefix list -> S3 gateway endpoint",
           "width": 690,
-          "height": 270,
+          "height": 380,
           "isSimulating": false,
           "simulationStatus": "idle"
         },
         "style": {
           "width": 690,
-          "height": 270
+          "height": 380
         },
         "draggable": true,
         "selectable": true,
         "zIndex": -3,
         "measured": {
           "width": 690,
-          "height": 270
+          "height": 380
         },
         "selected": false,
         "width": 690,
-        "height": 270
+        "height": 380
       },
       {
         "id": "box-db-a",
         "type": "boundaryNode",
         "position": {
           "x": 90,
-          "y": 650
+          "y": 790
         },
         "data": {
-          "label": "Private DB subnet A (ap-south-1a) 10.0.128.0/19",
+          "label": "Private DB subnet A  10.0.128.0/19  (ap-south-1a)",
           "boundaryType": "private_subnet",
           "cidr": "10.0.128.0/19",
           "totalAddresses": 8192,
@@ -377,36 +377,36 @@
             "end": "10.0.159.254"
           },
           "az": "AZ-A",
-          "routeTable": "library-db-rt (local only; no internet route)",
+          "routeTable": "library-db-rt: local only (no internet route)",
           "width": 680,
-          "height": 260,
+          "height": 280,
           "isSimulating": false,
           "simulationStatus": "idle"
         },
         "style": {
           "width": 680,
-          "height": 260
+          "height": 280
         },
         "draggable": true,
         "selectable": true,
         "zIndex": -3,
         "measured": {
           "width": 680,
-          "height": 260
+          "height": 280
         },
         "selected": false,
         "width": 680,
-        "height": 260
+        "height": 280
       },
       {
         "id": "box-db-b",
         "type": "boundaryNode",
         "position": {
           "x": 800,
-          "y": 650
+          "y": 790
         },
         "data": {
-          "label": "Private DB subnet B (ap-south-1b) 10.0.160.0/19",
+          "label": "Private DB subnet B  10.0.160.0/19  (ap-south-1b)",
           "boundaryType": "private_subnet",
           "cidr": "10.0.160.0/19",
           "totalAddresses": 8192,
@@ -448,251 +448,37 @@
             "end": "10.0.191.254"
           },
           "az": "AZ-B",
-          "routeTable": "library-db-rt (local only; no internet route)",
+          "routeTable": "library-db-rt: local only (no internet route)",
           "width": 690,
-          "height": 260,
+          "height": 280,
           "isSimulating": false,
           "simulationStatus": "idle"
         },
         "style": {
           "width": 690,
-          "height": 260
+          "height": 280
         },
         "draggable": true,
         "selectable": true,
         "zIndex": -3,
         "measured": {
           "width": 690,
-          "height": 260
+          "height": 280
         },
         "selected": false,
         "width": 690,
-        "height": 260
-      },
-      {
-        "id": "sg-alb",
-        "type": "boundaryNode",
-        "position": {
-          "x": 800,
-          "y": 980
-        },
-        "data": {
-          "label": "sg-alb (library-alb): HTTP 80 from CloudFront prefix list only",
-          "boundaryType": "security_group",
-          "allowedProtocols": [
-            "HTTP"
-          ],
-          "width": 240,
-          "height": 120,
-          "isSimulating": false,
-          "simulationStatus": "idle"
-        },
-        "style": {
-          "width": 240,
-          "height": 120
-        },
-        "draggable": true,
-        "selectable": true,
-        "zIndex": -4,
-        "measured": {
-          "width": 240,
-          "height": 120
-        },
-        "selected": false,
-        "width": 240,
-        "height": 120
-      },
-      {
-        "id": "sg-app",
-        "type": "boundaryNode",
-        "position": {
-          "x": 1060,
-          "y": 980
-        },
-        "data": {
-          "label": "sg-app (EB instances): HTTP 8080 from sg-alb",
-          "boundaryType": "security_group",
-          "securityGroupRules": {
-            "inbound": [
-              {
-                "protocol": "HTTP",
-                "portRange": "8080",
-                "source": {
-                  "type": "securityGroup",
-                  "securityGroupId": "sg-alb"
-                }
-              }
-            ],
-            "outbound": [
-              {
-                "protocol": "All",
-                "portRange": "All",
-                "source": {
-                  "type": "cidr",
-                  "cidr": "0.0.0.0/0"
-                }
-              }
-            ]
-          },
-          "width": 240,
-          "height": 120,
-          "isSimulating": false,
-          "simulationStatus": "idle"
-        },
-        "style": {
-          "width": 240,
-          "height": 120
-        },
-        "draggable": true,
-        "selectable": true,
-        "zIndex": -4,
-        "measured": {
-          "width": 240,
-          "height": 120
-        },
-        "selected": false,
-        "width": 240,
-        "height": 120
-      },
-      {
-        "id": "sg-db",
-        "type": "boundaryNode",
-        "position": {
-          "x": 1320,
-          "y": 980
-        },
-        "data": {
-          "label": "sg-db (RDS): TCP 5432 from sg-app",
-          "boundaryType": "security_group",
-          "securityGroupRules": {
-            "inbound": [
-              {
-                "protocol": "TCP",
-                "portRange": "5432",
-                "source": {
-                  "type": "securityGroup",
-                  "securityGroupId": "sg-app"
-                }
-              }
-            ],
-            "outbound": []
-          },
-          "width": 240,
-          "height": 120,
-          "isSimulating": false,
-          "simulationStatus": "idle"
-        },
-        "style": {
-          "width": 240,
-          "height": 120
-        },
-        "draggable": true,
-        "selectable": true,
-        "zIndex": -4,
-        "measured": {
-          "width": 240,
-          "height": 120
-        },
-        "selected": false,
-        "width": 240,
-        "height": 120
-      },
-      {
-        "id": "sg-cache",
-        "type": "boundaryNode",
-        "position": {
-          "x": 800,
-          "y": 1120
-        },
-        "data": {
-          "label": "sg-cache (ElastiCache): TCP 6379 from sg-app",
-          "boundaryType": "security_group",
-          "securityGroupRules": {
-            "inbound": [
-              {
-                "protocol": "TCP",
-                "portRange": "6379",
-                "source": {
-                  "type": "securityGroup",
-                  "securityGroupId": "sg-app"
-                }
-              }
-            ],
-            "outbound": []
-          },
-          "width": 240,
-          "height": 120,
-          "isSimulating": false,
-          "simulationStatus": "idle"
-        },
-        "style": {
-          "width": 240,
-          "height": 120
-        },
-        "draggable": true,
-        "selectable": true,
-        "zIndex": -4,
-        "measured": {
-          "width": 240,
-          "height": 120
-        },
-        "selected": false,
-        "width": 240,
-        "height": 120
-      },
-      {
-        "id": "sg-endpoints",
-        "type": "boundaryNode",
-        "position": {
-          "x": 1060,
-          "y": 1120
-        },
-        "data": {
-          "label": "sg-endpoints (VPC endpoints): HTTPS 443 from sg-app",
-          "boundaryType": "security_group",
-          "securityGroupRules": {
-            "inbound": [
-              {
-                "protocol": "HTTPS",
-                "portRange": "443",
-                "source": {
-                  "type": "securityGroup",
-                  "securityGroupId": "sg-app"
-                }
-              }
-            ],
-            "outbound": []
-          },
-          "width": 240,
-          "height": 120,
-          "isSimulating": false,
-          "simulationStatus": "idle"
-        },
-        "style": {
-          "width": 240,
-          "height": 120
-        },
-        "draggable": true,
-        "selectable": true,
-        "zIndex": -4,
-        "measured": {
-          "width": 240,
-          "height": 120
-        },
-        "selected": false,
-        "width": 240,
-        "height": 120
+        "height": 280
       },
       {
         "id": "node-user",
         "type": "serviceNode",
         "position": {
           "x": -540,
-          "y": 250
+          "y": -160
         },
         "data": {
           "serviceId": "user",
-          "label": "Students & Librarians (Browser)",
+          "label": "Students & Librarians (browser)",
           "category": "Client / Ingress",
           "health": "healthy",
           "az": "Edge / Global",
@@ -703,57 +489,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Students and staff search, reserve and track books; librarians manage the catalogue and circulation desk. They open https://dxxxx.cloudfront.net (no custom domain, so no Route 53 / ACM; with a domain, add Route 53 + ACM in front of CloudFront)."
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
-        },
-        "style": {
-          "width": 140,
-          "height": 98
-        },
-        "selected": false,
-        "dragging": false
-      },
-      {
-        "id": "node-cf",
-        "type": "serviceNode",
-        "position": {
-          "x": -280,
-          "y": 250
-        },
-        "data": {
-          "serviceId": "cloudfront",
-          "label": "Amazon CloudFront (HTTPS *.cloudfront.net, edge cache for /assets/*)",
-          "category": "Networking & Content Delivery",
-          "health": "healthy",
-          "az": "Edge / Global",
-          "subnet": "global",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
-          "isSimulating": false,
-          "simulationStatus": "idle",
-          "notes": "Viewer HTTPS with the default CloudFront certificate (no custom domain). Redirect HTTP -> HTTPS. Default behaviour -> ALB, CachingDisabled + AllViewer. /assets/* -> CachingOptimized. Origin = Elastic Beanstalk domain, HTTP 80 inside AWS. With a domain: Route 53 + ACM and an HTTPS origin.",
-          "customConfig": {
-            "behaviors": [
-              {
-                "path": "Default (*)",
-                "cachePolicy": "CachingDisabled",
-                "originRequestPolicy": "AllViewer"
-              },
-              {
-                "path": "/assets/*",
-                "cachePolicy": "CachingOptimized"
-              }
-            ],
-            "origin": "cst-library-<name>.ap-south-1.elasticbeanstalk.com (HTTP 80)",
-            "certificate": "Default *.cloudfront.net",
-            "priceClass": "NA, EU, Asia, ME, Africa"
-          }
+          "notes": "Open https://d2cv9uchj7nxsw.cloudfront.net. No custom domain, so no Route 53 / ACM (with a domain: Route 53 alias + ACM certificate in us-east-1 on CloudFront). Cover images are downloaded directly from S3 with 1-hour presigned URLs."
         },
         "zIndex": 10,
         "measured": {
@@ -772,11 +508,11 @@
         "type": "serviceNode",
         "position": {
           "x": -280,
-          "y": 80
+          "y": -330
         },
         "data": {
           "serviceId": "waf",
-          "label": "AWS WAF web ACL (attached to CloudFront)",
+          "label": "AWS WAF web ACL library-cdn (on CloudFront)",
           "category": "Security, Identity & Compliance",
           "health": "healthy",
           "az": "Edge / Global",
@@ -787,15 +523,65 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Global web ACL on the CloudFront distribution (not a device in a subnet). Core rule set + SQL injection rules + rate-based rule + custom rule: block /api/internal/* without the x-internal-token header.",
+          "notes": "Global (CLOUDFRONT scope) web ACL attached to the distribution, so attacks are blocked at the edge before they reach the VPC. Rules: block-internal-without-token (/api/internal/* needs x-internal-token), rate-limit-per-ip (3000 requests / 5 min), AWSManagedRulesCommonRuleSet, AWSManagedRulesSQLiRuleSet.",
           "customConfig": {
             "scope": "CLOUDFRONT",
             "rules": [
+              "block-internal-without-token",
+              "rate-limit-per-ip (3000 / 5 min)",
               "AWSManagedRulesCommonRuleSet",
-              "AWSManagedRulesSQLiRuleSet",
-              "Rate limit per IP",
-              "block-internal-without-token"
+              "AWSManagedRulesSQLiRuleSet"
             ]
+          }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-cf",
+        "type": "serviceNode",
+        "position": {
+          "x": -280,
+          "y": -160
+        },
+        "data": {
+          "serviceId": "cloudfront",
+          "label": "Amazon CloudFront (HTTPS, *.cloudfront.net)",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "Viewer HTTPS with the default CloudFront certificate, HTTP redirected to HTTPS. Default behaviour -> ALB origin (CachingDisabled + AllViewer); /assets/* cached (CachingOptimized). PriceClass_200 (includes India edge locations). Origin = the Elastic Beanstalk domain over HTTP 80.",
+          "customConfig": {
+            "behaviors": [
+              {
+                "path": "Default (*)",
+                "cachePolicy": "CachingDisabled",
+                "originRequestPolicy": "AllViewer"
+              },
+              {
+                "path": "/assets/*",
+                "cachePolicy": "CachingOptimized"
+              }
+            ],
+            "origin": "cst-library-<name>.ap-south-1.elasticbeanstalk.com (HTTP 80)",
+            "certificate": "Default *.cloudfront.net",
+            "priceClass": "PriceClass_200"
           }
         },
         "zIndex": 10,
@@ -815,11 +601,11 @@
         "type": "serviceNode",
         "position": {
           "x": -10,
-          "y": 250
+          "y": 150
         },
         "data": {
           "serviceId": "internet_gateway",
-          "label": "Internet Gateway (attached to the VPC)",
+          "label": "Internet Gateway library-igw",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "Multi-AZ",
@@ -830,44 +616,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Attached to the VPC (drawn on the VPC border). Public route table 0.0.0.0/0 -> IGW."
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
-        },
-        "style": {
-          "width": 140,
-          "height": 98
-        },
-        "selected": false,
-        "dragging": false
-      },
-      {
-        "id": "node-nat-a",
-        "type": "serviceNode",
-        "position": {
-          "x": 330,
-          "y": 180
-        },
-        "data": {
-          "serviceId": "nat_gateway",
-          "label": "NAT Gateway AZ-A (outbound only)",
-          "category": "Networking & Content Delivery",
-          "health": "healthy",
-          "az": "AZ-A",
-          "subnet": "public",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
-          "isSimulating": false,
-          "simulationStatus": "idle",
-          "notes": "Outbound internet for the private app subnets (EB agent, npm install, SES API). One NAT during build weeks to save cost.",
-          "customConfig": {
-            "elasticIp": "library-nat-a-eip"
-          }
+          "notes": "Attached to the VPC (drawn on the VPC border). Public route table: 0.0.0.0/0 -> IGW."
         },
         "zIndex": 10,
         "measured": {
@@ -885,12 +634,12 @@
         "id": "node-alb",
         "type": "serviceNode",
         "position": {
-          "x": 700,
+          "x": 715,
           "y": 150
         },
         "data": {
           "serviceId": "alb",
-          "label": "Application Load Balancer (public, spans AZ-A + AZ-B)",
+          "label": "Application Load Balancer (public, AZ-A + AZ-B)",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "Multi-AZ",
@@ -904,7 +653,7 @@
           "securityGroupIds": [
             "sg-alb"
           ],
-          "notes": "Created and managed by Elastic Beanstalk. HTTP :80 listener (users get HTTPS from CloudFront; an ALB certificate needs a domain). Health check /api/health (checks the DB). Access logs -> S3 logs bucket. SG allows only the CloudFront origin-facing prefix list.",
+          "notes": "Created by Elastic Beanstalk in both public subnets. HTTP 80 listener -> target port 8080, health check /api/health (also checks the DB). Access logs -> s3://library-logs-<account>/alb. Its security group sg-alb only accepts CloudFront (managed prefix list com.amazonaws.global.cloudfront.origin-facing), so nobody can bypass CloudFront and WAF.",
           "customConfig": {
             "listeners": [
               "HTTP 80 (from CloudFront only)"
@@ -931,15 +680,85 @@
         "dragging": false
       },
       {
-        "id": "node-nat-b",
+        "id": "sg-alb",
+        "type": "boundaryNode",
+        "position": {
+          "x": 695,
+          "y": 106
+        },
+        "data": {
+          "label": "sg-alb: HTTP 80 from CloudFront prefix list only",
+          "boundaryType": "security_group",
+          "allowedProtocols": [
+            "HTTP"
+          ],
+          "width": 180,
+          "height": 182,
+          "isSimulating": false,
+          "simulationStatus": "idle"
+        },
+        "style": {
+          "width": 180,
+          "height": 182
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 182
+        },
+        "selected": false,
+        "width": 180,
+        "height": 182
+      },
+      {
+        "id": "node-nat-a",
         "type": "serviceNode",
         "position": {
-          "x": 1060,
-          "y": 180
+          "x": 330,
+          "y": 235
         },
         "data": {
           "serviceId": "nat_gateway",
-          "label": "NAT Gateway AZ-B (scale-up: demo week)",
+          "label": "NAT Gateway A (outbound only)",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "AZ-A",
+          "subnet": "public",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "Elastic IP library-nat-a. Outbound internet for private app subnet A (EB agent, SES API, Open Library ISBN lookup). Removed overnight by pause.ps1.",
+          "customConfig": {
+            "elasticIp": "library-nat-a"
+          }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-nat-b",
+        "type": "serviceNode",
+        "position": {
+          "x": 1150,
+          "y": 235
+        },
+        "data": {
+          "serviceId": "nat_gateway",
+          "label": "NAT Gateway B (outbound only)",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "AZ-B",
@@ -950,7 +769,10 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Second NAT added in demo week so each AZ has its own exit (removes the NAT single point of failure). Until then private-app-b routes through NAT-A."
+          "notes": "Elastic IP library-nat-b. Each AZ has its own exit, so losing AZ-A does not cut AZ-B off the internet. Route: NAT-B -> Internet Gateway.",
+          "customConfig": {
+            "elasticIp": "library-nat-b"
+          }
         },
         "zIndex": 10,
         "measured": {
@@ -968,12 +790,12 @@
         "id": "node-vpce-a",
         "type": "serviceNode",
         "position": {
-          "x": 120,
-          "y": 440
+          "x": 380,
+          "y": 450
         },
         "data": {
           "serviceId": "privatelink",
-          "label": "VPC Interface Endpoints AZ-A (secretsmanager, sqs, logs, monitoring)",
+          "label": "Interface endpoints A (Secrets Manager, SQS, Logs, Monitoring)",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "AZ-A",
@@ -987,7 +809,7 @@
           "securityGroupIds": [
             "sg-endpoints"
           ],
-          "notes": "Interface endpoints with private DNS: com.amazonaws.ap-south-1.secretsmanager, .sqs, .logs, .monitoring. Keeps AWS API traffic inside the VPC. NAT is still needed for the EB agent and SES."
+          "notes": "ENIs of the 4 interface endpoints in subnet A, private DNS on. AWS API calls from the app stay inside the VPC."
         },
         "zIndex": 10,
         "measured": {
@@ -1002,18 +824,255 @@
         "dragging": false
       },
       {
+        "id": "sg-endpoints",
+        "type": "boundaryNode",
+        "position": {
+          "x": 360,
+          "y": 406
+        },
+        "data": {
+          "label": "sg-endpoints: HTTPS 443 from sg-app",
+          "boundaryType": "security_group",
+          "securityGroupRules": {
+            "inbound": [
+              {
+                "protocol": "HTTPS",
+                "portRange": "443",
+                "source": {
+                  "type": "securityGroup",
+                  "securityGroupId": "sg-app"
+                }
+              }
+            ],
+            "outbound": []
+          },
+          "width": 180,
+          "height": 164,
+          "isSimulating": false,
+          "simulationStatus": "idle"
+        },
+        "style": {
+          "width": 180,
+          "height": 164
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 164
+        },
+        "selected": false,
+        "width": 180,
+        "height": 164
+      },
+      {
         "id": "node-ec2-a",
         "type": "serviceNode",
         "position": {
-          "x": 330,
-          "y": 440
+          "x": 600,
+          "y": 450
         },
         "data": {
           "serviceId": "ec2",
-          "label": "EC2 instance AZ-A (Elastic Beanstalk, Node.js 22 Express app)",
+          "label": "EC2 instance A (Elastic Beanstalk, Node.js 22)",
           "category": "Compute",
           "health": "healthy",
           "az": "AZ-A",
+          "subnet": "private",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 110,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "securityGroupIds": [
+            "sg-app"
+          ],
+          "notes": "Express API + React build on Node.js 22 / Amazon Linux 2023, t3.micro. No public IP, no SSH key, IMDSv2 only. Instance profile library-ec2-role (least privilege).",
+          "customConfig": {
+            "instanceType": "t3.micro",
+            "platform": "Node.js 22 on 64bit Amazon Linux 2023",
+            "instanceProfile": "library-ec2-role",
+            "port": 8080,
+            "publicIp": "none",
+            "imds": "v2 only"
+          }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 110
+        },
+        "style": {
+          "width": 140,
+          "height": 110
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "sg-app",
+        "type": "boundaryNode",
+        "position": {
+          "x": 580,
+          "y": 406
+        },
+        "data": {
+          "label": "sg-app: TCP 8080 from sg-alb",
+          "boundaryType": "security_group",
+          "securityGroupRules": {
+            "inbound": [
+              {
+                "protocol": "TCP",
+                "portRange": "8080",
+                "source": {
+                  "type": "securityGroup",
+                  "securityGroupId": "sg-alb"
+                }
+              }
+            ],
+            "outbound": [
+              {
+                "protocol": "All",
+                "portRange": "All",
+                "source": {
+                  "type": "cidr",
+                  "cidr": "0.0.0.0/0"
+                }
+              }
+            ]
+          },
+          "width": 180,
+          "height": 176,
+          "isSimulating": false,
+          "simulationStatus": "idle"
+        },
+        "style": {
+          "width": 180,
+          "height": 176
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 176
+        },
+        "selected": false,
+        "width": 180,
+        "height": 176
+      },
+      {
+        "id": "node-ec2-b",
+        "type": "serviceNode",
+        "position": {
+          "x": 830,
+          "y": 450
+        },
+        "data": {
+          "serviceId": "ec2",
+          "label": "EC2 instance B (Elastic Beanstalk, Node.js 22)",
+          "category": "Compute",
+          "health": "healthy",
+          "az": "AZ-B",
+          "subnet": "private",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 110,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "securityGroupIds": [
+            "sg-app"
+          ],
+          "notes": "Second instance of the same Auto Scaling group, in AZ-B. Same security group sg-app.",
+          "customConfig": {
+            "instanceType": "t3.micro",
+            "platform": "Node.js 22 on 64bit Amazon Linux 2023",
+            "instanceProfile": "library-ec2-role",
+            "port": 8080,
+            "publicIp": "none",
+            "imds": "v2 only"
+          }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 110
+        },
+        "style": {
+          "width": 140,
+          "height": 110
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "sg-app-b",
+        "type": "boundaryNode",
+        "position": {
+          "x": 810,
+          "y": 406
+        },
+        "data": {
+          "label": "sg-app: TCP 8080 from sg-alb",
+          "boundaryType": "security_group",
+          "securityGroupRules": {
+            "inbound": [
+              {
+                "protocol": "TCP",
+                "portRange": "8080",
+                "source": {
+                  "type": "securityGroup",
+                  "securityGroupId": "sg-alb"
+                }
+              }
+            ],
+            "outbound": [
+              {
+                "protocol": "All",
+                "portRange": "All",
+                "source": {
+                  "type": "cidr",
+                  "cidr": "0.0.0.0/0"
+                }
+              }
+            ]
+          },
+          "width": 180,
+          "height": 176,
+          "isSimulating": false,
+          "simulationStatus": "idle"
+        },
+        "style": {
+          "width": 180,
+          "height": 176
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 176
+        },
+        "selected": false,
+        "width": 180,
+        "height": 176
+      },
+      {
+        "id": "node-vpce-b",
+        "type": "serviceNode",
+        "position": {
+          "x": 1060,
+          "y": 450
+        },
+        "data": {
+          "serviceId": "privatelink",
+          "label": "Interface endpoints B (Secrets Manager, SQS, Logs, Monitoring)",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "AZ-B",
           "subnet": "private",
           "replicas": 1,
           "multiAz": false,
@@ -1022,16 +1081,9 @@
           "isSimulating": false,
           "simulationStatus": "idle",
           "securityGroupIds": [
-            "sg-app"
+            "sg-endpoints"
           ],
-          "notes": "Node.js 22 on Amazon Linux 2023. Express API + React SPA. No public IP, no SSH key, IMDSv2 only. Instance profile library-ec2-role (least privilege).",
-          "customConfig": {
-            "instanceType": "t3.micro",
-            "platform": "Node.js 22 on 64bit Amazon Linux 2023",
-            "instanceProfile": "library-ec2-role",
-            "port": 8080,
-            "publicIp": "none"
-          }
+          "notes": "ENIs of the same 4 interface endpoints in subnet B (com.amazonaws.ap-south-1.secretsmanager, .sqs, .logs, .monitoring)."
         },
         "zIndex": 10,
         "measured": {
@@ -1046,15 +1098,58 @@
         "dragging": false
       },
       {
+        "id": "sg-endpoints-b",
+        "type": "boundaryNode",
+        "position": {
+          "x": 1040,
+          "y": 406
+        },
+        "data": {
+          "label": "sg-endpoints: HTTPS 443 from sg-app",
+          "boundaryType": "security_group",
+          "securityGroupRules": {
+            "inbound": [
+              {
+                "protocol": "HTTPS",
+                "portRange": "443",
+                "source": {
+                  "type": "securityGroup",
+                  "securityGroupId": "sg-app"
+                }
+              }
+            ],
+            "outbound": []
+          },
+          "width": 180,
+          "height": 164,
+          "isSimulating": false,
+          "simulationStatus": "idle"
+        },
+        "style": {
+          "width": 180,
+          "height": 164
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 164
+        },
+        "selected": false,
+        "width": 180,
+        "height": 164
+      },
+      {
         "id": "node-cache",
         "type": "serviceNode",
         "position": {
-          "x": 560,
-          "y": 440
+          "x": 380,
+          "y": 625
         },
         "data": {
           "serviceId": "elasticache",
-          "label": "Amazon ElastiCache (Valkey/Redis): catalogue cache",
+          "label": "Amazon ElastiCache (Valkey 8): catalogue cache",
           "category": "Databases",
           "health": "healthy",
           "az": "AZ-A",
@@ -1068,11 +1163,12 @@
           "securityGroupIds": [
             "sg-cache"
           ],
-          "notes": "Single cache.t4g.micro node, TLS in transit (rediss://). If it fails the app falls back to an in-memory cache, so it is not a hard dependency.",
+          "notes": "library-cache, cache.t4g.micro, encrypted in transit (rediss://) and at rest. If it is unavailable the app falls back to an in-memory cache, so it is not a single point of failure.",
           "customConfig": {
             "nodeType": "cache.t4g.micro",
-            "engine": "Valkey / Redis OSS",
+            "engine": "Valkey 8.0",
             "transitEncryption": true,
+            "atRestEncryption": true,
             "replicas": 0
           }
         },
@@ -1089,55 +1185,54 @@
         "dragging": false
       },
       {
-        "id": "node-ec2-b",
-        "type": "serviceNode",
+        "id": "sg-cache",
+        "type": "boundaryNode",
         "position": {
-          "x": 880,
-          "y": 440
+          "x": 360,
+          "y": 581
         },
         "data": {
-          "serviceId": "ec2",
-          "label": "EC2 instance AZ-B (Elastic Beanstalk, Node.js 22 Express app)",
-          "category": "Compute",
-          "health": "healthy",
-          "az": "AZ-B",
-          "subnet": "private",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
+          "label": "sg-cache: TCP 6379 from sg-app",
+          "boundaryType": "security_group",
+          "securityGroupRules": {
+            "inbound": [
+              {
+                "protocol": "TCP",
+                "portRange": "6379",
+                "source": {
+                  "type": "securityGroup",
+                  "securityGroupId": "sg-app"
+                }
+              }
+            ],
+            "outbound": []
+          },
+          "width": 180,
+          "height": 164,
           "isSimulating": false,
-          "simulationStatus": "idle",
-          "securityGroupIds": [
-            "sg-app"
-          ],
-          "notes": "Second instance of the same Auto Scaling group, in AZ-B.",
-          "customConfig": {
-            "instanceType": "t3.micro",
-            "platform": "Node.js 22 on 64bit Amazon Linux 2023",
-            "instanceProfile": "library-ec2-role",
-            "port": 8080,
-            "publicIp": "none"
-          }
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
+          "simulationStatus": "idle"
         },
         "style": {
-          "width": 140,
-          "height": 98
+          "width": 180,
+          "height": 164
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 164
         },
         "selected": false,
-        "dragging": false
+        "width": 180,
+        "height": 164
       },
       {
         "id": "node-asg",
         "type": "serviceNode",
         "position": {
-          "x": 1090,
-          "y": 440
+          "x": 1150,
+          "y": 625
         },
         "data": {
           "serviceId": "ec2_auto_scaling",
@@ -1152,7 +1247,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Managed by Elastic Beanstalk. Min 2 / max 4 instances across both AZs; scale out at 70 % CPU, in at 25 %. Rolling with additional batch deployments.",
+          "notes": "Managed by Elastic Beanstalk. Min 2 / max 4 instances across both AZs: scale out above 70 % CPU, in below 25 %. Replaces a failed instance automatically (tested by terminating one).",
           "customConfig": {
             "asg": {
               "memberIds": [
@@ -1183,52 +1278,15 @@
         "dragging": false
       },
       {
-        "id": "node-vpce-b",
-        "type": "serviceNode",
-        "position": {
-          "x": 1310,
-          "y": 440
-        },
-        "data": {
-          "serviceId": "privatelink",
-          "label": "VPC Interface Endpoints AZ-B (secretsmanager, sqs, logs, monitoring)",
-          "category": "Networking & Content Delivery",
-          "health": "healthy",
-          "az": "AZ-B",
-          "subnet": "private",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
-          "isSimulating": false,
-          "simulationStatus": "idle",
-          "securityGroupIds": [
-            "sg-endpoints"
-          ],
-          "notes": "Same four interface endpoints, ENIs in AZ-B."
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
-        },
-        "style": {
-          "width": 140,
-          "height": 98
-        },
-        "selected": false,
-        "dragging": false
-      },
-      {
         "id": "node-rds-a",
         "type": "serviceNode",
         "position": {
-          "x": 330,
-          "y": 740
+          "x": 600,
+          "y": 860
         },
         "data": {
           "serviceId": "rds",
-          "label": "Amazon RDS PostgreSQL 16 primary (AZ-A)",
+          "label": "Amazon RDS PostgreSQL 16: primary",
           "category": "Databases",
           "health": "healthy",
           "az": "AZ-A",
@@ -1242,7 +1300,7 @@
           "securityGroupIds": [
             "sg-db"
           ],
-          "notes": "db.t4g.micro, encrypted, not public. Master credentials managed in Secrets Manager. Reservations use BEGIN; SELECT ... FOR UPDATE; COMMIT so the last copy goes to exactly one student.",
+          "notes": "library-db, db.t4g.micro, gp3 20 GiB, encrypted, not publicly accessible, database librarydb. Reservations use BEGIN; SELECT ... FOR UPDATE; COMMIT so the last copy goes to exactly one student (tested with 30 concurrent students). Read replica: supported by the code and Terraform, not deployed (AWS Free plan instance limit).",
           "customConfig": {
             "engine": "postgres 16",
             "instanceClass": "db.t4g.micro",
@@ -1250,7 +1308,7 @@
             "multiAz": true,
             "publiclyAccessible": false,
             "encrypted": true,
-            "database": "library"
+            "database": "librarydb"
           }
         },
         "zIndex": 10,
@@ -1266,15 +1324,58 @@
         "dragging": false
       },
       {
+        "id": "sg-db",
+        "type": "boundaryNode",
+        "position": {
+          "x": 580,
+          "y": 816
+        },
+        "data": {
+          "label": "sg-db: TCP 5432 from sg-app",
+          "boundaryType": "security_group",
+          "securityGroupRules": {
+            "inbound": [
+              {
+                "protocol": "TCP",
+                "portRange": "5432",
+                "source": {
+                  "type": "securityGroup",
+                  "securityGroupId": "sg-app"
+                }
+              }
+            ],
+            "outbound": []
+          },
+          "width": 180,
+          "height": 164,
+          "isSimulating": false,
+          "simulationStatus": "idle"
+        },
+        "style": {
+          "width": 180,
+          "height": 164
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 164
+        },
+        "selected": false,
+        "width": 180,
+        "height": 164
+      },
+      {
         "id": "node-rds-b",
         "type": "serviceNode",
         "position": {
-          "x": 880,
-          "y": 740
+          "x": 830,
+          "y": 860
         },
         "data": {
           "serviceId": "rds",
-          "label": "Amazon RDS standby (AZ-B, synchronous, automatic failover)",
+          "label": "RDS Multi-AZ standby (synchronous, automatic failover)",
           "category": "Databases",
           "health": "healthy",
           "az": "AZ-B",
@@ -1288,7 +1389,7 @@
           "securityGroupIds": [
             "sg-db"
           ],
-          "notes": "Multi-AZ standby. Not readable; takes over automatically if the primary or AZ-A fails."
+          "notes": "Not readable. Takes over automatically (same endpoint) if the primary or AZ-A fails."
         },
         "zIndex": 10,
         "measured": {
@@ -1303,52 +1404,58 @@
         "dragging": false
       },
       {
-        "id": "node-rds-ro",
-        "type": "serviceNode",
+        "id": "sg-db-b",
+        "type": "boundaryNode",
         "position": {
-          "x": 1150,
-          "y": 740
+          "x": 810,
+          "y": 816
         },
         "data": {
-          "serviceId": "rds",
-          "label": "Amazon RDS read replica (AZ-B, async, read-only)",
-          "category": "Databases",
-          "health": "healthy",
-          "az": "AZ-B",
-          "subnet": "private",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
+          "label": "sg-db: TCP 5432 from sg-app",
+          "boundaryType": "security_group",
+          "securityGroupRules": {
+            "inbound": [
+              {
+                "protocol": "TCP",
+                "portRange": "5432",
+                "source": {
+                  "type": "securityGroup",
+                  "securityGroupId": "sg-app"
+                }
+              }
+            ],
+            "outbound": []
+          },
+          "width": 180,
+          "height": 164,
           "isSimulating": false,
-          "simulationStatus": "idle",
-          "securityGroupIds": [
-            "sg-db"
-          ],
-          "notes": "Serves catalogue browsing queries (readQuery). Writes and reservations always go to the primary."
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
+          "simulationStatus": "idle"
         },
         "style": {
-          "width": 140,
-          "height": 98
+          "width": 180,
+          "height": 164
+        },
+        "draggable": true,
+        "selectable": true,
+        "zIndex": -2,
+        "measured": {
+          "width": 180,
+          "height": 164
         },
         "selected": false,
-        "dragging": false
+        "width": 180,
+        "height": 164
       },
       {
         "id": "node-rt-public",
         "type": "serviceNode",
         "position": {
           "x": 120,
-          "y": 990
+          "y": 1140
         },
         "data": {
           "serviceId": "route_tables",
-          "label": "library-public-rt -> IGW",
+          "label": "library-public-rt: 0.0.0.0/0 -> IGW",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "Edge / Global",
@@ -1359,7 +1466,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Associated with public-a and public-b. 0.0.0.0/0 -> IGW."
+          "notes": "Associated with public-a and public-b."
         },
         "zIndex": 10,
         "measured": {
@@ -1374,15 +1481,15 @@
         "dragging": false
       },
       {
-        "id": "node-rt-private",
+        "id": "node-rt-db",
         "type": "serviceNode",
         "position": {
           "x": 330,
-          "y": 990
+          "y": 1140
         },
         "data": {
           "serviceId": "route_tables",
-          "label": "library-private-rt -> NAT + S3 endpoint",
+          "label": "library-db-rt: local only",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "Edge / Global",
@@ -1393,7 +1500,75 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Associated with private-app-a/b. 0.0.0.0/0 -> NAT-A (NAT-B for app-b after scale-up); S3 prefix list -> S3 gateway endpoint. DB subnets have no internet route."
+          "notes": "Associated with private-db-a and private-db-b. No route to the internet."
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-rt-app-a",
+        "type": "serviceNode",
+        "position": {
+          "x": 540,
+          "y": 1140
+        },
+        "data": {
+          "serviceId": "route_tables",
+          "label": "library-private-app-a-rt: -> NAT-A, S3 endpoint",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "Associated with private-app-a. 0.0.0.0/0 -> NAT-A; S3 prefix list -> S3 gateway endpoint."
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-rt-app-b",
+        "type": "serviceNode",
+        "position": {
+          "x": 750,
+          "y": 1140
+        },
+        "data": {
+          "serviceId": "route_tables",
+          "label": "library-private-app-b-rt: -> NAT-B, S3 endpoint",
+          "category": "Networking & Content Delivery",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "Associated with private-app-b. 0.0.0.0/0 -> NAT-B; S3 prefix list -> S3 gateway endpoint."
         },
         "zIndex": 10,
         "measured": {
@@ -1411,12 +1586,12 @@
         "id": "node-s3-gw",
         "type": "serviceNode",
         "position": {
-          "x": 560,
-          "y": 990
+          "x": 645,
+          "y": 1300
         },
         "data": {
           "serviceId": "s3_gateway_endpoint",
-          "label": "S3 Gateway Endpoint (free)",
+          "label": "S3 gateway endpoint (free)",
           "category": "Networking & Content Delivery",
           "health": "healthy",
           "az": "Edge / Global",
@@ -1427,91 +1602,13 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Cover uploads from the instances reach S3 without the NAT Gateway.",
+          "notes": "Cover uploads and presigning from the instances reach S3 without the NAT Gateway.",
           "customConfig": {
             "type": "Gateway",
             "service": "com.amazonaws.ap-south-1.s3",
-            "routeTable": "library-private-rt"
-          }
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
-        },
-        "style": {
-          "width": 140,
-          "height": 98
-        },
-        "selected": false,
-        "dragging": false
-      },
-      {
-        "id": "node-s3",
-        "type": "serviceNode",
-        "position": {
-          "x": 1620,
-          "y": 60
-        },
-        "data": {
-          "serviceId": "s3",
-          "label": "Amazon S3: book covers (private, presigned URLs)",
-          "category": "Storage",
-          "health": "healthy",
-          "az": "Edge / Global",
-          "subnet": "global",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
-          "isSimulating": false,
-          "simulationStatus": "idle",
-          "notes": "Block all public access, SSE-S3. The app uploads covers and returns 1-hour presigned GET URLs; browsers download covers directly from S3.",
-          "customConfig": {
-            "bucket": "library-covers-<account>",
-            "publicAccess": "blocked",
-            "encryption": "SSE-S3",
-            "presignedUrlTtlSeconds": 3600
-          }
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
-        },
-        "style": {
-          "width": 140,
-          "height": 98
-        },
-        "selected": false,
-        "dragging": false
-      },
-      {
-        "id": "node-s3-logs",
-        "type": "serviceNode",
-        "position": {
-          "x": 1840,
-          "y": 60
-        },
-        "data": {
-          "serviceId": "s3",
-          "label": "Amazon S3: ALB access logs (Glacier after 30 days)",
-          "category": "Storage",
-          "health": "healthy",
-          "az": "Edge / Global",
-          "subnet": "global",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
-          "isSimulating": false,
-          "simulationStatus": "idle",
-          "notes": "Lifecycle: Glacier Flexible Retrieval after 30 days, expire after 365 days.",
-          "customConfig": {
-            "bucket": "library-logs-<account>",
-            "lifecycle": [
-              "-> GLACIER after 30 days",
-              "expire after 365 days"
+            "routeTables": [
+              "library-private-app-a-rt",
+              "library-private-app-b-rt"
             ]
           }
         },
@@ -1532,11 +1629,11 @@
         "type": "serviceNode",
         "position": {
           "x": 1620,
-          "y": 220
+          "y": 60
         },
         "data": {
           "serviceId": "secrets_manager",
-          "label": "AWS Secrets Manager (RDS master credentials)",
+          "label": "AWS Secrets Manager: library/db",
           "category": "Security, Identity & Compliance",
           "health": "healthy",
           "az": "Edge / Global",
@@ -1547,7 +1644,87 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "RDS-managed secret (or a self-managed secret with host/dbname if the lab blocks the managed option). The app reads it at start-up through the interface endpoint."
+          "notes": "Database credentials {username, password, host, port, dbname}. Read by the app at start-up through the interface endpoint; never in code or Git."
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-scheduler",
+        "type": "serviceNode",
+        "position": {
+          "x": 1840,
+          "y": 60
+        },
+        "data": {
+          "serviceId": "eventbridge_scheduler",
+          "label": "EventBridge Scheduler: library-daily (08:00 Asia/Thimphu)",
+          "category": "Integration & Messaging",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "cron(0 8 * * ? *) in Asia/Thimphu, 2 retries, role library-scheduler-role.",
+          "customConfig": {
+            "schedule": "cron(0 8 * * ? *)",
+            "timezone": "Asia/Thimphu",
+            "target": "library-daily-reminders",
+            "retries": 2
+          }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-lambda-reminders",
+        "type": "serviceNode",
+        "position": {
+          "x": 2060,
+          "y": 60
+        },
+        "data": {
+          "serviceId": "lambda",
+          "label": "AWS Lambda: library-daily-reminders",
+          "category": "Compute",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "Node.js 22, arm64, outside the VPC. Calls POST /api/internal/jobs/daily with the internal token: expires uncollected holds, promotes the waitlist, queues pickup / due / overdue reminders.",
+          "customConfig": {
+            "runtime": "nodejs22.x",
+            "architecture": "arm64",
+            "timeoutSeconds": 30,
+            "vpc": "none"
+          }
         },
         "zIndex": 10,
         "measured": {
@@ -1566,7 +1743,7 @@
         "type": "serviceNode",
         "position": {
           "x": 1620,
-          "y": 380
+          "y": 220
         },
         "data": {
           "serviceId": "sqs",
@@ -1581,7 +1758,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Standard queue, visibility timeout 180 s, redrive to the DLQ after 3 receives. The app publishes after COMMIT (transactional outbox).",
+          "notes": "Standard queue, visibility timeout 180 s, retention 14 days, redrive to the DLQ after 3 receives. The app publishes after COMMIT (outbox), so the student never waits for email.",
           "customConfig": {
             "queue": "library-notifications",
             "visibilityTimeoutSeconds": 180,
@@ -1605,11 +1782,11 @@
         "type": "serviceNode",
         "position": {
           "x": 1840,
-          "y": 380
+          "y": 220
         },
         "data": {
           "serviceId": "lambda",
-          "label": "AWS Lambda: library-notifier (outside the VPC)",
+          "label": "AWS Lambda: library-notifier",
           "category": "Compute",
           "health": "healthy",
           "az": "Edge / Global",
@@ -1620,9 +1797,10 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Node.js 22. SQS trigger, batch 10, ReportBatchItemFailures. Sends with SES, then reports sent/failed to the app (/api/internal/notifications/:id/status).",
+          "notes": "Node.js 22, arm64, outside the VPC. SQS trigger, batch 10, ReportBatchItemFailures. Sends with SES, logs email_sent / email_failed, reports the status to /api/internal/notifications/:id/status.",
           "customConfig": {
             "runtime": "nodejs22.x",
+            "architecture": "arm64",
             "timeoutSeconds": 30,
             "trigger": "SQS library-notifications (batch 10, partial batch failures)",
             "vpc": "none"
@@ -1645,7 +1823,7 @@
         "type": "serviceNode",
         "position": {
           "x": 2060,
-          "y": 380
+          "y": 220
         },
         "data": {
           "serviceId": "ses",
@@ -1660,45 +1838,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Verified sender identity. Sandbox: recipients verified; production access requested."
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
-        },
-        "style": {
-          "width": 140,
-          "height": 98
-        },
-        "selected": false,
-        "dragging": false
-      },
-      {
-        "id": "node-dlq",
-        "type": "serviceNode",
-        "position": {
-          "x": 1620,
-          "y": 540
-        },
-        "data": {
-          "serviceId": "sqs",
-          "label": "Amazon SQS: library-notifications-dlq",
-          "category": "Integration & Messaging",
-          "health": "healthy",
-          "az": "Edge / Global",
-          "subnet": "global",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
-          "isSimulating": false,
-          "simulationStatus": "idle",
-          "notes": "Messages that failed 3 times. CloudWatch alarm when >= 1 message is visible.",
-          "customConfig": {
-            "queue": "library-notifications-dlq",
-            "retentionDays": 14
-          }
+          "notes": "Verified sender and demo recipients (SES sandbox)."
         },
         "zIndex": 10,
         "measured": {
@@ -1716,8 +1856,8 @@
         "id": "node-inbox",
         "type": "serviceNode",
         "position": {
-          "x": 2060,
-          "y": 540
+          "x": 2280,
+          "y": 220
         },
         "data": {
           "serviceId": "user",
@@ -1747,15 +1887,15 @@
         "dragging": false
       },
       {
-        "id": "node-scheduler",
+        "id": "node-dlq",
         "type": "serviceNode",
         "position": {
           "x": 1620,
-          "y": 700
+          "y": 380
         },
         "data": {
-          "serviceId": "eventbridge_scheduler",
-          "label": "EventBridge Scheduler: library-daily (08:00 Asia/Thimphu)",
+          "serviceId": "sqs",
+          "label": "Amazon SQS: library-notifications-dlq",
           "category": "Integration & Messaging",
           "health": "healthy",
           "az": "Edge / Global",
@@ -1766,51 +1906,10 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "cron(0 8 * * ? *) in time zone Asia/Thimphu, 2 retries.",
+          "notes": "Messages that failed 3 times are kept 14 days for inspection. Alarm library-email-dlq fires at >= 1 message.",
           "customConfig": {
-            "schedule": "cron(0 8 * * ? *)",
-            "timezone": "Asia/Thimphu",
-            "target": "library-daily-reminders",
-            "retries": 2
-          }
-        },
-        "zIndex": 10,
-        "measured": {
-          "width": 140,
-          "height": 98
-        },
-        "style": {
-          "width": 140,
-          "height": 98
-        },
-        "selected": false,
-        "dragging": false
-      },
-      {
-        "id": "node-lambda-reminders",
-        "type": "serviceNode",
-        "position": {
-          "x": 1840,
-          "y": 700
-        },
-        "data": {
-          "serviceId": "lambda",
-          "label": "AWS Lambda: library-daily-reminders (outside the VPC)",
-          "category": "Compute",
-          "health": "healthy",
-          "az": "Edge / Global",
-          "subnet": "global",
-          "replicas": 1,
-          "multiAz": false,
-          "width": 140,
-          "height": 98,
-          "isSimulating": false,
-          "simulationStatus": "idle",
-          "notes": "Calls POST /api/internal/jobs/daily (shared token): expires uncollected holds, promotes the waitlist, queues reminders. No DB credentials needed.",
-          "customConfig": {
-            "runtime": "nodejs22.x",
-            "timeoutSeconds": 30,
-            "vpc": "none"
+            "queue": "library-notifications-dlq",
+            "retentionDays": 14
           }
         },
         "zIndex": 10,
@@ -1830,7 +1929,7 @@
         "type": "serviceNode",
         "position": {
           "x": 1620,
-          "y": 860
+          "y": 540
         },
         "data": {
           "serviceId": "cloudwatch",
@@ -1845,7 +1944,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "EB instance logs (14 days), Lambda logs, dashboard cst-library. Alarms: unhealthy hosts, ALB 5xx, EC2 CPU, RDS CPU/storage, DLQ >= 1, Lambda errors."
+          "notes": "Dashboard cst-library. EB instance logs streamed (14 days) and Lambda logs. Alarms: unhealthy-hosts, alb-5xx, ec2-cpu, rds-cpu, rds-storage, email-dlq, lambda-errors."
         },
         "zIndex": 10,
         "measured": {
@@ -1864,7 +1963,7 @@
         "type": "serviceNode",
         "position": {
           "x": 1840,
-          "y": 860
+          "y": 540
         },
         "data": {
           "serviceId": "sns",
@@ -1879,7 +1978,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Email subscriptions for every team member."
+          "notes": "Email subscription for the project owner; alarm and OK notifications."
         },
         "zIndex": 10,
         "measured": {
@@ -1898,7 +1997,7 @@
         "type": "serviceNode",
         "position": {
           "x": 2060,
-          "y": 860
+          "y": 540
         },
         "data": {
           "serviceId": "user",
@@ -1927,11 +2026,45 @@
         "dragging": false
       },
       {
+        "id": "node-budgets",
+        "type": "serviceNode",
+        "position": {
+          "x": 2280,
+          "y": 540
+        },
+        "data": {
+          "serviceId": "budgets",
+          "label": "AWS Budgets: cst-library-monthly",
+          "category": "Cloud Financial Management",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "Monthly cost budget with email alerts. All project resources are tagged Project = cst-library."
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
         "id": "node-eb",
         "type": "serviceNode",
         "position": {
           "x": 1620,
-          "y": 1020
+          "y": 700
         },
         "data": {
           "serviceId": "elastic_beanstalk",
@@ -1946,7 +2079,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Manages the ALB, Auto Scaling group and EC2 instances. Enhanced health, managed platform updates, rolling with additional batch, auto rollback on failed health checks. Config in server/.ebextensions.",
+          "notes": "Manages the ALB, Auto Scaling group and EC2 instances. Enhanced health, managed platform updates (Sun 20:00), rolling with additional batch (batch size 1), logs streamed to CloudWatch.",
           "customConfig": {
             "application": "cst-library",
             "environment": "cst-library-prod",
@@ -1971,11 +2104,11 @@
         "type": "serviceNode",
         "position": {
           "x": 1840,
-          "y": 1020
+          "y": 700
         },
         "data": {
           "serviceId": "github",
-          "label": "GitHub Actions (CI/CD: test, build, deploy)",
+          "label": "GitHub Actions (CI/CD)",
           "category": "Third-Party & External",
           "health": "healthy",
           "az": "Edge / Global",
@@ -1986,7 +2119,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "On push to main: test -> build -> package -> upload to S3 -> new EB version -> rolling deploy -> smoke test /api/health -> update both Lambdas. Signs in with an OIDC role (github-actions-library-deploy): no AWS keys stored in GitHub. Manual approval on the production environment."
+          "notes": "On push to main: API tests against PostgreSQL 16 (must pass) -> build -> package -> upload to the artifacts bucket -> new EB version -> rolling deploy -> verify the new version is live (else rolled back) -> smoke test /api/health -> update both Lambdas. Signs in with OIDC role github-actions-library-deploy: no AWS keys stored in GitHub."
         },
         "zIndex": 10,
         "measured": {
@@ -2005,7 +2138,7 @@
         "type": "serviceNode",
         "position": {
           "x": 2060,
-          "y": 1020
+          "y": 700
         },
         "data": {
           "serviceId": "iam",
@@ -2020,7 +2153,7 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "library-ec2-role (one secret, one queue, covers/* only), separate Lambda execution roles, scheduler role, github-actions-library-deploy (OIDC, environment:production). The builder signs in as an IAM user with MFA, not root.",
+          "notes": "library-ec2-role (one secret, one queue, covers/* only), library-eb-service-role, library-notifier-role (SQS + SES), library-reminders-role, library-scheduler-role, github-actions-library-deploy (OIDC). Built by an IAM user, not root. Infrastructure: Terraform.",
           "customConfig": {
             "instanceRole": "library-ec2-role",
             "deployRole": "github-actions-library-deploy (OIDC)"
@@ -2039,16 +2172,16 @@
         "dragging": false
       },
       {
-        "id": "node-budgets",
+        "id": "node-s3",
         "type": "serviceNode",
         "position": {
-          "x": 2060,
-          "y": 60
+          "x": 1620,
+          "y": 1300
         },
         "data": {
-          "serviceId": "budgets",
-          "label": "AWS Budgets (monthly cost alert)",
-          "category": "Cloud Financial Management",
+          "serviceId": "s3",
+          "label": "Amazon S3: library-covers (private)",
+          "category": "Storage",
           "health": "healthy",
           "az": "Edge / Global",
           "subnet": "global",
@@ -2058,7 +2191,87 @@
           "height": 98,
           "isSimulating": false,
           "simulationStatus": "idle",
-          "notes": "Monthly cost budget with email alerts (the account owner pays). All project resources are tagged Project = cst-library."
+          "notes": "Block Public Access on, SSE encryption. The app uploads to covers/ and returns 1-hour presigned GET URLs; browsers download covers directly from S3.",
+          "customConfig": {
+            "bucket": "library-covers-<account>",
+            "publicAccess": "blocked",
+            "presignedUrlTtlSeconds": 3600
+          }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-s3-logs",
+        "type": "serviceNode",
+        "position": {
+          "x": 1840,
+          "y": 1300
+        },
+        "data": {
+          "serviceId": "s3",
+          "label": "Amazon S3: library-logs (ALB access logs)",
+          "category": "Storage",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "ALB access logs under alb/. Lifecycle: Glacier after 30 days, deleted after 365 days.",
+          "customConfig": {
+            "bucket": "library-logs-<account>",
+            "lifecycle": [
+              "-> GLACIER after 30 days",
+              "expire after 365 days"
+            ]
+          }
+        },
+        "zIndex": 10,
+        "measured": {
+          "width": 140,
+          "height": 98
+        },
+        "style": {
+          "width": 140,
+          "height": 98
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
+        "id": "node-s3-artifacts",
+        "type": "serviceNode",
+        "position": {
+          "x": 2060,
+          "y": 1300
+        },
+        "data": {
+          "serviceId": "s3",
+          "label": "Amazon S3: library-artifacts (app versions)",
+          "category": "Storage",
+          "health": "healthy",
+          "az": "Edge / Global",
+          "subnet": "global",
+          "replicas": 1,
+          "multiAz": false,
+          "width": 140,
+          "height": 98,
+          "isSimulating": false,
+          "simulationStatus": "idle",
+          "notes": "Elastic Beanstalk source bundles uploaded by Terraform and GitHub Actions."
         },
         "zIndex": 10,
         "measured": {
@@ -2097,1021 +2310,7 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "1-3. Student opens https://dxxxx.cloudfront.net; CloudFront ends HTTPS (default certificate) and WAF inspects the request"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-cf",
-        "sourceHandle": "source-right",
-        "target": "node-igw",
-        "targetHandle": "target-left",
-        "id": "edge-node-cf-node-igw",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTP",
-          "transport": "HTTP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": true,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "4. /api/* and pages forwarded to the ALB origin (Elastic Beanstalk domain, HTTP 80) through the IGW"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-igw",
-        "sourceHandle": "source-right",
-        "target": "node-alb",
-        "targetHandle": "target-left",
-        "id": "edge-node-igw-node-alb",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTP",
-          "transport": "HTTP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": true,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "4. Only CloudFront can reach the ALB (prefix-list security group)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-alb",
-        "sourceHandle": "source-bottom",
-        "target": "node-ec2-a",
-        "targetHandle": "target-top",
-        "id": "edge-node-alb-node-ec2-a",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTP",
-          "transport": "HTTP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": true,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "5. ALB sends the request to a healthy instance in AZ-A"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-alb",
-        "sourceHandle": "source-bottom",
-        "target": "node-ec2-b",
-        "targetHandle": "target-top",
-        "id": "edge-node-alb-node-ec2-b",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTP",
-          "transport": "HTTP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": true,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "5. ALB sends the request to a healthy instance in AZ-B"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-a",
-        "sourceHandle": "source-right",
-        "target": "node-cache",
-        "targetHandle": "target-left",
-        "id": "edge-node-ec2-a-node-cache",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "7. Catalogue reads served from ElastiCache when cached (TCP 6379, TLS)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-b",
-        "sourceHandle": "source-left",
-        "target": "node-cache",
-        "targetHandle": "target-right",
-        "id": "edge-node-ec2-b-node-cache",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "7. Catalogue reads served from ElastiCache when cached (TCP 6379, TLS)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-a",
-        "sourceHandle": "source-bottom",
-        "target": "node-rds-a",
-        "targetHandle": "target-top",
-        "id": "edge-node-ec2-a-node-rds-a",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": true,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "8. Reservation transaction: BEGIN; SELECT ... FOR UPDATE; INSERT reservation + outbox row; COMMIT (TCP 5432, TLS)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-b",
-        "sourceHandle": "source-bottom",
-        "target": "node-rds-a",
-        "targetHandle": "target-top",
-        "id": "edge-node-ec2-b-node-rds-a",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": true,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "8. Writes always go to the primary (TCP 5432, TLS)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-b",
-        "sourceHandle": "source-bottom",
-        "target": "node-rds-ro",
-        "targetHandle": "target-top",
-        "id": "edge-node-ec2-b-node-rds-ro",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "8. Catalogue browsing queries go to the read replica"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-rds-a",
-        "sourceHandle": "source-right",
-        "target": "node-rds-b",
-        "targetHandle": "target-left",
-        "id": "edge-node-rds-a-node-rds-b",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "replication",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "9. Synchronous replication to the Multi-AZ standby (automatic failover)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-rds-a",
-        "sourceHandle": "source-bottom",
-        "target": "node-rds-ro",
-        "targetHandle": "target-bottom",
-        "id": "edge-node-rds-a-node-rds-ro",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "replication",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "9. Asynchronous replication to the read replica"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-a",
-        "sourceHandle": "source-left",
-        "target": "node-vpce-a",
-        "targetHandle": "target-right",
-        "id": "edge-node-ec2-a-node-vpce-a",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": true,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "6 / 11. AWS API calls (Secrets Manager, SQS, CloudWatch) stay inside the VPC"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-b",
-        "sourceHandle": "source-right",
-        "target": "node-vpce-b",
-        "targetHandle": "target-left",
-        "id": "edge-node-ec2-b-node-vpce-b",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": true,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "6 / 11. AWS API calls (Secrets Manager, SQS, CloudWatch) stay inside the VPC"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-vpce-a",
-        "sourceHandle": "source-top",
-        "target": "node-secrets",
-        "targetHandle": "target-left",
-        "id": "edge-node-vpce-a-node-secrets",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "6. At start-up the app reads the RDS credentials from Secrets Manager"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-vpce-b",
-        "sourceHandle": "source-top",
-        "target": "node-secrets",
-        "targetHandle": "target-left",
-        "id": "edge-node-vpce-b-node-secrets",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "6. At start-up the app reads the RDS credentials from Secrets Manager"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-vpce-a",
-        "sourceHandle": "source-top",
-        "target": "node-sqs",
-        "targetHandle": "target-left",
-        "id": "edge-node-vpce-a-node-sqs",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "11. After COMMIT the app publishes the email event to SQS and replies to the student immediately"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-vpce-b",
-        "sourceHandle": "source-top",
-        "target": "node-sqs",
-        "targetHandle": "target-left",
-        "id": "edge-node-vpce-b-node-sqs",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "11. After COMMIT the app publishes the email event to SQS and replies to the student immediately"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-vpce-b",
-        "sourceHandle": "source-bottom",
-        "target": "node-cloudwatch",
-        "targetHandle": "target-left",
-        "id": "edge-node-vpce-b-node-cloudwatch",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "telemetry",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "17. Instance logs and metrics to CloudWatch"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-a",
-        "sourceHandle": "source-bottom",
-        "target": "node-s3-gw",
-        "targetHandle": "target-top",
-        "id": "edge-node-ec2-a-node-s3-gw",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "10. Librarian cover upload: PutObject through the S3 gateway endpoint"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-b",
-        "sourceHandle": "source-bottom",
-        "target": "node-s3-gw",
-        "targetHandle": "target-top",
-        "id": "edge-node-ec2-b-node-s3-gw",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "10. Cover upload / presign through the S3 gateway endpoint"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-s3-gw",
-        "sourceHandle": "source-right",
-        "target": "node-s3",
-        "targetHandle": "target-left",
-        "id": "edge-node-s3-gw-node-s3",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "10. Private S3 bucket for covers"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-user",
-        "sourceHandle": "source-top",
-        "target": "node-s3",
-        "targetHandle": "target-left",
-        "id": "edge-node-user-node-s3",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "10. Browser downloads the cover directly with a 1-hour presigned URL"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-alb",
-        "sourceHandle": "source-top",
-        "target": "node-s3-logs",
-        "targetHandle": "target-left",
-        "id": "edge-node-alb-node-s3-logs",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "telemetry",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "ALB access logs -> S3 (moved to Glacier after 30 days)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-sqs",
-        "sourceHandle": "source-right",
-        "target": "node-lambda-notifier",
-        "targetHandle": "target-left",
-        "id": "edge-node-sqs-node-lambda-notifier",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "12. SQS triggers the notifier Lambda (batch 10, partial batch failures)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-sqs",
-        "sourceHandle": "source-bottom",
-        "target": "node-dlq",
-        "targetHandle": "target-top",
-        "id": "edge-node-sqs-node-dlq",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "12. After 3 failed receives the message moves to the dead-letter queue"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-lambda-notifier",
-        "sourceHandle": "source-right",
-        "target": "node-ses",
-        "targetHandle": "target-left",
-        "id": "edge-node-lambda-notifier-node-ses",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "13. The Lambda sends the email through SES"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ses",
-        "sourceHandle": "source-bottom",
-        "target": "node-inbox",
-        "targetHandle": "target-top",
-        "id": "edge-node-ses-node-inbox",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "SMTP",
-          "transport": "SMTP",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "14. Email delivered to the student"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-lambda-notifier",
-        "sourceHandle": "source-top",
-        "target": "node-cf",
-        "targetHandle": "target-top",
-        "id": "edge-node-lambda-notifier-node-cf",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "15. Lambda reports sent / failed to /api/internal/notifications/:id/status (shared token)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-scheduler",
-        "sourceHandle": "source-right",
-        "target": "node-lambda-reminders",
-        "targetHandle": "target-left",
-        "id": "edge-node-scheduler-node-lambda-reminders",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "16. Every day at 08:00 Asia/Thimphu the scheduler invokes the reminders Lambda"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-lambda-reminders",
-        "sourceHandle": "source-top",
-        "target": "node-cf",
-        "targetHandle": "target-top",
-        "id": "edge-node-lambda-reminders-node-cf",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "16. POST /api/internal/jobs/daily: expire holds, promote waitlist, queue reminders"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-lambda-notifier",
-        "sourceHandle": "source-bottom",
-        "target": "node-cloudwatch",
-        "targetHandle": "target-left",
-        "id": "edge-node-lambda-notifier-node-cloudwatch",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "telemetry",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "17. Lambda logs (email_sent / email_failed)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-dlq",
-        "sourceHandle": "source-bottom",
-        "target": "node-cloudwatch",
-        "targetHandle": "target-top",
-        "id": "edge-node-dlq-node-cloudwatch",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "telemetry",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "17. DLQ depth alarm (>= 1 message)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-cloudwatch",
-        "sourceHandle": "source-right",
-        "target": "node-sns",
-        "targetHandle": "target-left",
-        "id": "edge-node-cloudwatch-node-sns",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "17. Alarm -> SNS topic library-alerts"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-sns",
-        "sourceHandle": "source-right",
-        "target": "node-team",
-        "targetHandle": "target-left",
-        "id": "edge-node-sns-node-team",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "SMTP",
-          "transport": "SMTP",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "17. Alarm email to the project owner"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-budgets",
-        "sourceHandle": "source-bottom",
-        "target": "node-team",
-        "targetHandle": "target-top",
-        "id": "edge-node-budgets-node-team",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "event",
-          "protocol": "SMTP",
-          "transport": "SMTP",
-          "lineStyle": "straight",
-          "interactionType": "asynchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "Monthly budget alert email"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-a",
-        "sourceHandle": "source-top",
-        "target": "node-nat-a",
-        "targetHandle": "target-bottom",
-        "id": "edge-node-ec2-a-node-nat-a",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "Outbound only: EB agent, npm packages, SES API, Open Library ISBN lookup"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-ec2-b",
-        "sourceHandle": "source-top",
-        "target": "node-nat-a",
-        "targetHandle": "target-bottom",
-        "id": "edge-node-ec2-b-node-nat-a",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "Outbound via NAT-A until the second NAT is added (scale-up)"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-nat-a",
-        "sourceHandle": "source-left",
-        "target": "node-igw",
-        "targetHandle": "target-right",
-        "id": "edge-node-nat-a-node-igw",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "NAT -> IGW -> internet"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-nat-b",
-        "sourceHandle": "source-top",
-        "target": "node-igw",
-        "targetHandle": "target-top",
-        "id": "edge-node-nat-b-node-igw",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "request",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "Scale-up: NAT-B -> IGW (each AZ gets its own exit)"
+          "description": "1. Student opens the site over HTTPS; CloudFront ends TLS"
         }
       },
       {
@@ -3137,75 +2336,127 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "WAF web ACL attached to the CloudFront distribution"
+          "description": "2. WAF inspects every request at the edge (attacks, SQLi, rate limit, internal API)"
         }
       },
       {
         "zIndex": 1000,
-        "source": "node-rt-public",
-        "sourceHandle": "source-top",
+        "source": "node-cf",
+        "sourceHandle": "source-bottom",
         "target": "node-igw",
-        "targetHandle": "target-bottom",
-        "id": "edge-node-rt-public-node-igw",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "dependency",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "Public route table: 0.0.0.0/0 -> IGW"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-rt-private",
-        "sourceHandle": "source-top",
-        "target": "node-nat-a",
-        "targetHandle": "target-bottom",
-        "id": "edge-node-rt-private-node-nat-a",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "dependency",
-          "protocol": "TCP",
-          "transport": "TCP",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "Private route table: 0.0.0.0/0 -> NAT"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-rt-private",
-        "sourceHandle": "source-right",
-        "target": "node-s3-gw",
         "targetHandle": "target-left",
-        "id": "edge-node-rt-private-node-s3-gw",
+        "id": "edge-node-cf-node-igw",
         "type": "custom",
         "markerEnd": {
           "type": "arrowclosed",
           "color": "#94A3B8"
         },
         "data": {
-          "relationship": "dependency",
+          "relationship": "request",
+          "protocol": "HTTP",
+          "transport": "HTTP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "3. Pages and /api/* forwarded to the ALB origin (HTTP 80 inside AWS)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-igw",
+        "sourceHandle": "source-right",
+        "target": "node-alb",
+        "targetHandle": "target-left",
+        "id": "edge-node-igw-node-alb",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTP",
+          "transport": "HTTP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "4. Only CloudFront can reach the ALB (sg-alb = CloudFront prefix list)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-alb",
+        "sourceHandle": "source-bottom",
+        "target": "node-ec2-a",
+        "targetHandle": "target-top",
+        "id": "edge-node-alb-node-ec2-a",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTP",
+          "transport": "HTTP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "5. ALB -> healthy instance in AZ-A (port 8080, allowed by sg-app)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-alb",
+        "sourceHandle": "source-bottom",
+        "target": "node-ec2-b",
+        "targetHandle": "target-top",
+        "id": "edge-node-alb-node-ec2-b",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTP",
+          "transport": "HTTP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "5. ALB -> healthy instance in AZ-B (port 8080, allowed by sg-app)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-ec2-a",
+        "sourceHandle": "source-bottom",
+        "target": "node-cache",
+        "targetHandle": "target-right",
+        "id": "edge-node-ec2-a-node-cache",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
           "protocol": "TCP",
           "transport": "TCP",
           "lineStyle": "straight",
@@ -3215,23 +2466,127 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "Private route table: S3 prefix list -> gateway endpoint"
+          "description": "6. Catalogue reads from ElastiCache (6379, TLS)"
         }
       },
       {
         "zIndex": 1000,
-        "source": "node-iam",
-        "sourceHandle": "source-top",
-        "target": "node-asg",
-        "targetHandle": "target-bottom",
-        "id": "edge-node-iam-node-asg",
+        "source": "node-ec2-b",
+        "sourceHandle": "source-bottom",
+        "target": "node-cache",
+        "targetHandle": "target-right",
+        "id": "edge-node-ec2-b-node-cache",
         "type": "custom",
         "markerEnd": {
           "type": "arrowclosed",
           "color": "#94A3B8"
         },
         "data": {
-          "relationship": "dependency",
+          "relationship": "request",
+          "protocol": "TCP",
+          "transport": "TCP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "6. Catalogue reads from ElastiCache (6379, TLS)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-ec2-a",
+        "sourceHandle": "source-bottom",
+        "target": "node-rds-a",
+        "targetHandle": "target-top",
+        "id": "edge-node-ec2-a-node-rds-a",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "TCP",
+          "transport": "TCP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "7. Reservation transaction: SELECT ... FOR UPDATE, insert reservation + outbox row, COMMIT (5432)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-ec2-b",
+        "sourceHandle": "source-bottom",
+        "target": "node-rds-a",
+        "targetHandle": "target-top",
+        "id": "edge-node-ec2-b-node-rds-a",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "TCP",
+          "transport": "TCP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": true,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "7. Writes always go to the primary (5432)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-rds-a",
+        "sourceHandle": "source-right",
+        "target": "node-rds-b",
+        "targetHandle": "target-left",
+        "id": "edge-node-rds-a-node-rds-b",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "replication",
+          "protocol": "TCP",
+          "transport": "TCP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "8. Synchronous replication to the Multi-AZ standby"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-ec2-a",
+        "sourceHandle": "source-left",
+        "target": "node-vpce-a",
+        "targetHandle": "target-right",
+        "id": "edge-node-ec2-a-node-vpce-a",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
           "protocol": "HTTPS",
           "transport": "HTTPS",
           "lineStyle": "straight",
@@ -3241,7 +2596,553 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "Instance profile library-ec2-role (least privilege)"
+          "description": "AWS API calls stay inside the VPC (443, allowed by sg-endpoints)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-ec2-b",
+        "sourceHandle": "source-right",
+        "target": "node-vpce-b",
+        "targetHandle": "target-left",
+        "id": "edge-node-ec2-b-node-vpce-b",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "AWS API calls stay inside the VPC (443, allowed by sg-endpoints)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-vpce-b",
+        "sourceHandle": "source-right",
+        "target": "node-secrets",
+        "targetHandle": "target-left",
+        "id": "edge-node-vpce-b-node-secrets",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "At start-up the app reads the DB credentials"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-vpce-b",
+        "sourceHandle": "source-right",
+        "target": "node-sqs",
+        "targetHandle": "target-left",
+        "id": "edge-node-vpce-b-node-sqs",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "9. After COMMIT the app sends the email event to SQS and answers the student at once"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-vpce-b",
+        "sourceHandle": "source-right",
+        "target": "node-cloudwatch",
+        "targetHandle": "target-left",
+        "id": "edge-node-vpce-b-node-cloudwatch",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "telemetry",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "App logs and metrics to CloudWatch"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-ec2-a",
+        "sourceHandle": "source-top",
+        "target": "node-nat-a",
+        "targetHandle": "target-bottom",
+        "id": "edge-node-ec2-a-node-nat-a",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Outbound only (EB agent, SES API, ISBN lookup) via NAT-A"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-ec2-b",
+        "sourceHandle": "source-top",
+        "target": "node-nat-b",
+        "targetHandle": "target-bottom",
+        "id": "edge-node-ec2-b-node-nat-b",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Outbound only via NAT-B (own exit per AZ)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-nat-a",
+        "sourceHandle": "source-left",
+        "target": "node-igw",
+        "targetHandle": "target-right",
+        "id": "edge-node-nat-a-node-igw",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "NAT -> Internet Gateway"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-rt-app-a",
+        "sourceHandle": "source-bottom",
+        "target": "node-s3-gw",
+        "targetHandle": "target-top",
+        "id": "edge-node-rt-app-a-node-s3-gw",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "dependency",
+          "protocol": "TCP",
+          "transport": "TCP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "S3 prefix list -> gateway endpoint"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-rt-app-b",
+        "sourceHandle": "source-bottom",
+        "target": "node-s3-gw",
+        "targetHandle": "target-top",
+        "id": "edge-node-rt-app-b-node-s3-gw",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "dependency",
+          "protocol": "TCP",
+          "transport": "TCP",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "S3 prefix list -> gateway endpoint"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-s3-gw",
+        "sourceHandle": "source-right",
+        "target": "node-s3",
+        "targetHandle": "target-left",
+        "id": "edge-node-s3-gw-node-s3",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "10. Cover upload (PutObject) without the NAT; browsers then fetch covers with presigned URLs"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-sqs",
+        "sourceHandle": "source-right",
+        "target": "node-lambda-notifier",
+        "targetHandle": "target-left",
+        "id": "edge-node-sqs-node-lambda-notifier",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "11. SQS triggers the notifier Lambda (batch 10)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-lambda-notifier",
+        "sourceHandle": "source-right",
+        "target": "node-ses",
+        "targetHandle": "target-left",
+        "id": "edge-node-lambda-notifier-node-ses",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "12. Email sent through SES"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-ses",
+        "sourceHandle": "source-right",
+        "target": "node-inbox",
+        "targetHandle": "target-left",
+        "id": "edge-node-ses-node-inbox",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "SMTP",
+          "transport": "SMTP",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "13. Delivered to the student"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-sqs",
+        "sourceHandle": "source-bottom",
+        "target": "node-dlq",
+        "targetHandle": "target-top",
+        "id": "edge-node-sqs-node-dlq",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "After 3 failed attempts -> dead-letter queue"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-lambda-notifier",
+        "sourceHandle": "source-top",
+        "target": "node-cf",
+        "targetHandle": "target-top",
+        "id": "edge-node-lambda-notifier-node-cf",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "14. Lambda reports sent / failed to the app (internal token, via CloudFront)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-scheduler",
+        "sourceHandle": "source-right",
+        "target": "node-lambda-reminders",
+        "targetHandle": "target-left",
+        "id": "edge-node-scheduler-node-lambda-reminders",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Every day 08:00 Asia/Thimphu"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-lambda-reminders",
+        "sourceHandle": "source-top",
+        "target": "node-cf",
+        "targetHandle": "target-top",
+        "id": "edge-node-lambda-reminders-node-cf",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "request",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "synchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "POST /api/internal/jobs/daily (internal token): holds, waitlist, reminders"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-dlq",
+        "sourceHandle": "source-bottom",
+        "target": "node-cloudwatch",
+        "targetHandle": "target-top",
+        "id": "edge-node-dlq-node-cloudwatch",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "telemetry",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Alarm library-email-dlq (>= 1 message)"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-cloudwatch",
+        "sourceHandle": "source-right",
+        "target": "node-sns",
+        "targetHandle": "target-left",
+        "id": "edge-node-cloudwatch-node-sns",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "HTTPS",
+          "transport": "HTTPS",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Alarm -> SNS topic library-alerts"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-sns",
+        "sourceHandle": "source-right",
+        "target": "node-team",
+        "targetHandle": "target-left",
+        "id": "edge-node-sns-node-team",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "SMTP",
+          "transport": "SMTP",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Alarm email"
+        }
+      },
+      {
+        "zIndex": 1000,
+        "source": "node-budgets",
+        "sourceHandle": "source-left",
+        "target": "node-team",
+        "targetHandle": "target-right",
+        "id": "edge-node-budgets-node-team",
+        "type": "custom",
+        "markerEnd": {
+          "type": "arrowclosed",
+          "color": "#94A3B8"
+        },
+        "data": {
+          "relationship": "event",
+          "protocol": "SMTP",
+          "transport": "SMTP",
+          "lineStyle": "straight",
+          "interactionType": "asynchronous",
+          "isCriticalDependency": false,
+          "timeoutMs": 2500,
+          "isSimulating": false,
+          "isFailing": false,
+          "flowStatus": "idle",
+          "description": "Budget alert email"
         }
       },
       {
@@ -3267,16 +3168,16 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "CI/CD: OIDC role -> upload bundle -> new EB version -> rolling deploy (auto rollback)"
+          "description": "CI/CD: OIDC role -> new version -> rolling deploy"
         }
       },
       {
         "zIndex": 1000,
         "source": "node-github",
-        "sourceHandle": "source-top",
-        "target": "node-lambda-notifier",
-        "targetHandle": "target-bottom",
-        "id": "edge-node-github-node-lambda-notifier",
+        "sourceHandle": "source-bottom",
+        "target": "node-s3-artifacts",
+        "targetHandle": "target-top",
+        "id": "edge-node-github-node-s3-artifacts",
         "type": "custom",
         "markerEnd": {
           "type": "arrowclosed",
@@ -3293,7 +3194,7 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "CI/CD updates the Lambda code"
+          "description": "Uploads the app bundle"
         }
       },
       {
@@ -3319,33 +3220,7 @@
           "isSimulating": false,
           "isFailing": false,
           "flowStatus": "idle",
-          "description": "Elastic Beanstalk manages the Auto Scaling group"
-        }
-      },
-      {
-        "zIndex": 1000,
-        "source": "node-eb",
-        "sourceHandle": "source-top",
-        "target": "node-alb",
-        "targetHandle": "target-bottom",
-        "id": "edge-node-eb-node-alb",
-        "type": "custom",
-        "markerEnd": {
-          "type": "arrowclosed",
-          "color": "#94A3B8"
-        },
-        "data": {
-          "relationship": "dependency",
-          "protocol": "HTTPS",
-          "transport": "HTTPS",
-          "lineStyle": "straight",
-          "interactionType": "synchronous",
-          "isCriticalDependency": false,
-          "timeoutMs": 2500,
-          "isSimulating": false,
-          "isFailing": false,
-          "flowStatus": "idle",
-          "description": "Elastic Beanstalk manages the load balancer"
+          "description": "Elastic Beanstalk manages the Auto Scaling group (and the ALB)"
         }
       }
     ],
@@ -3370,9 +3245,9 @@
     "highlightTaskFlow": true,
     "showNaclSideColumn": false,
     "viewport": {
-      "x": 420,
-      "y": 40,
-      "zoom": 0.36
+      "x": 230,
+      "y": 150,
+      "zoom": 0.33
     }
   }
 }

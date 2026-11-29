@@ -24,7 +24,10 @@ const PUBLIC_DIR = path.resolve(__dirname, '../public'); // built React app (cop
 
 export function createApp() {
   const app = express();
-  app.set('trust proxy', 1); // behind the Application Load Balancer
+  // Requests pass CloudFront and then the ALB: trust those 2 hops so req.ip (used by the rate
+  // limiters) is the student's real IP, not a CloudFront server. A spoofed X-Forwarded-For from
+  // the browser is ignored because only the last 2 entries are trusted.
+  app.set('trust proxy', config.trustProxyHops);
   app.disable('x-powered-by');
 
   app.use(

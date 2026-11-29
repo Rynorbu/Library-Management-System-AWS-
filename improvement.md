@@ -144,6 +144,21 @@ Turn on the full design only for the days you test and present it, then scale ba
 
 ## 4. Code improvements (for *Code Quality & AWS SDK Usage*, 2 marks)
 
+**Status on 2026-11-29: C1–C7 are done.**
+
+| # | What was done | Where |
+|---|---|---|
+| C1 | Terraform owns the DB secret (no 7-day automatic rotation) | `infra/database.tf` |
+| C2 | The outbox sweeper claims rows with `FOR UPDATE SKIP LOCKED` inside one transaction, so two instances never send the same email. A test proves it: it fails on the old code and passes on the new | `server/src/services/notificationService.js`, `server/test/api.test.js` |
+| C3 | RDS TLS is verified against the official AWS RDS CA bundle (`rejectUnauthorized: true`, host name checked) | `server/certs/rds-global-bundle.pem`, `server/src/db/index.js` |
+| C4 | 10 API tests with Node's built-in test runner against real PostgreSQL 16: health, register/login, roles, internal token, reserve → waitlist → checkout → renew blocked → return → promotion, cancel, 20-student race, outbox no-duplicates, TLS. In CI they run first; **deploy only runs if they pass** | `server/test/api.test.js`, `.github/workflows/deploy.yml` |
+| C5 | Commit message passed through an env variable (no shell injection), Node 22, deploy wait up to 25 min | `.github/workflows/deploy.yml` |
+| C6 | `trust proxy` = 2 hops in production (CloudFront + ALB), configurable with `TRUST_PROXY_HOPS` | `server/src/app.js`, `server/src/config.js` |
+| C7 | WAF rule `block-internal-without-token` | `infra/cdn.tf` |
+| – | Removed the stray `"cst-library-reservation-system": "file:.."` dependency (it was still in `server/package.json` and the lock file) | `server/package.json` |
+
+The original list:
+
 | # | Issue | File | Fix | Priority |
 |---|---|---|---|---|
 | **C1** | **DB password rotation breaks the app.** RDS-managed master secrets **rotate every 7 days by default**. The app reads the secret **once** at start-up, so after a rotation every new DB connection fails, and `/api/health` → 503. The read-replica URL with a password inside has the same problem. | `server/src/db/index.js`, `server/src/services/secrets.js` | `pg` 8.23 accepts **`password` as an async function**. Fetch the secret through a small cache (e.g. 5 min) and refresh it on `28P01` (auth failed). Add `DB_READ_HOST` so the replica pool uses the same secret instead of a URL with the password in it. **Quick workaround:** set the secret's rotation schedule to the maximum (365 days) during the project. | 🔴 |

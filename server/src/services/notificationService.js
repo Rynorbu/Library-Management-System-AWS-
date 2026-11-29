@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import { query } from '../db/index.js';
+import { query, withTransaction } from '../db/index.js';
 import { renderEmail } from './emailTemplates.js';
 
 /**
@@ -48,7 +48,7 @@ export async function queueNotification(db, { user, type, data = {} }) {
   return rows[0];
 }
 
-async function publishOne(n) {
+async function publishOne(n, db = { query }) {
   if (config.sqsQueueUrl) {
     const { client, SendMessageCommand } = await sqsClient();
     await client.send(
@@ -65,7 +65,7 @@ async function publishOne(n) {
         MessageAttributes: { type: { DataType: 'String', StringValue: n.type } },
       }),
     );
-    await query(`UPDATE notifications SET status='published', attempts=attempts+1, error=NULL WHERE id=$1`, [n.id]);
+    await db.query(`UPDATE notifications SET status='published', attempts=attempts+1, error=NULL WHERE id=$1`, [n.id]);
     return;
   }
 
@@ -84,7 +84,7 @@ async function publishOne(n) {
   } else {
     console.log(`\n[email] to=${n.recipient} | ${n.subject}\n${n.body.split('\n').map((l) => '        ' + l).join('\n')}`);
   }
-  await query(`UPDATE notifications SET status='sent', sent_at=now(), attempts=attempts+1, error=NULL WHERE id=$1`, [n.id]);
+  await db.query(`UPDATE notifications SET status='sent', sent_at=now(), attempts=attempts+1, error=NULL WHERE id=$1`, [n.id]);
 }
 
 /** Publish committed outbox rows. Never throws - failures stay 'queued' and are retried. */
@@ -94,15 +94,22 @@ export async function dispatch(notifications) {
       await publishOne(n);
     } catch (err) {
       console.error(`[notify] publish failed for #${n.id}:`, err.message);
-      await query(
-        `UPDATE notifications
-            SET attempts = attempts + 1, error = $2,
-                status = CASE WHEN attempts + 1 >= $3 THEN 'failed' ELSE status END
-          WHERE id = $1`,
-        [n.id, String(err.message).slice(0, 500), MAX_ATTEMPTS],
-      ).catch(() => {});
+      await recordFailure(n, err);
     }
   }
+}
+
+/** Count a failed publish attempt; after MAX_ATTEMPTS the row is marked 'failed'. */
+async function recordFailure(n, err, db = { query }) {
+  await db
+    .query(
+      `UPDATE notifications
+          SET attempts = attempts + 1, error = $2,
+              status = CASE WHEN attempts + 1 >= $3 THEN 'failed' ELSE status END
+        WHERE id = $1`,
+      [n.id, String(err.message).slice(0, 500), MAX_ATTEMPTS],
+    )
+    .catch(() => {});
 }
 
 /** Fire-and-forget helper used by route handlers after COMMIT. */
@@ -111,16 +118,32 @@ export function dispatchInBackground(notifications) {
   setImmediate(() => dispatch(notifications).catch((e) => console.error('[notify]', e)));
 }
 
-/** Re-publish rows stuck in 'queued' (outbox sweeper). */
+/**
+ * Re-publish rows stuck in 'queued' (outbox sweeper).
+ *
+ * Every Elastic Beanstalk instance runs this every minute. The rows are claimed with
+ * FOR UPDATE SKIP LOCKED inside one transaction and published before COMMIT, so two
+ * instances never pick the same row: no duplicate emails.
+ */
 export async function retryPending() {
-  const { rows } = await query(
-    `SELECT * FROM notifications
-      WHERE status = 'queued' AND attempts < $1 AND created_at < now() - interval '30 seconds'
-      ORDER BY created_at LIMIT 50`,
-    [MAX_ATTEMPTS],
-  );
-  if (rows.length) await dispatch(rows);
-  return rows.length;
+  return withTransaction(async (db) => {
+    const { rows } = await db.query(
+      `SELECT * FROM notifications
+        WHERE status = 'queued' AND attempts < $1 AND created_at < now() - interval '30 seconds'
+        ORDER BY created_at LIMIT 50
+        FOR UPDATE SKIP LOCKED`,
+      [MAX_ATTEMPTS],
+    );
+    for (const n of rows) {
+      try {
+        await publishOne(n, db);
+      } catch (err) {
+        console.error(`[notify] retry failed for #${n.id}:`, err.message);
+        await recordFailure(n, err, db);
+      }
+    }
+    return rows.length;
+  });
 }
 
 export async function markDelivery(id, status, error) {

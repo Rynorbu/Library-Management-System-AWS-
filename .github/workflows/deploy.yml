@@ -1,4 +1,4 @@
-# CI/CD: build -> package -> deploy to Elastic Beanstalk (rolling, auto-rollback on failed health checks)
+# CI/CD: test -> build -> package -> deploy to Elastic Beanstalk (rolling, auto-rollback on failed health checks)
 #
 # Uses GitHub OIDC to assume an IAM role - no AWS access keys are stored in GitHub.
 # Repository variables (Settings -> Secrets and variables -> Actions -> Variables):
@@ -6,7 +6,7 @@
 #   AWS_DEPLOY_ROLE_ARN   arn:aws:iam::<account>:role/github-actions-library-deploy
 #   EB_APPLICATION        cst-library
 #   EB_ENVIRONMENT        cst-library-prod
-#   EB_BUCKET             elasticbeanstalk-ap-south-1-<account>
+#   EB_BUCKET             library-artifacts-<account>
 #   APP_URL               https://your-domain   (smoke test)
 name: Deploy to Elastic Beanstalk
 
@@ -24,14 +24,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # API tests against a real PostgreSQL 16 (same engine as RDS). Nothing deploys unless they pass.
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: library
+          POSTGRES_PASSWORD: library
+          POSTGRES_DB: library
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U library -d library"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install server dependencies
+        run: npm --prefix server ci
+
+      - name: API tests (auth, roles, reserve/waitlist/return, 20-student race, outbox, TLS)
+        env:
+          DATABASE_URL: postgres://library:library@localhost:5432/library
+        run: npm --prefix server test
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install dependencies
         run: |
@@ -63,7 +98,12 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Upload bundle and create application version
+        env:
+          # Passed as an environment variable, never pasted into the script, so a commit
+          # message with quotes or shell characters cannot break or inject into the command
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'manual deploy' }}
         run: |
+          DESCRIPTION=$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | cut -c1-180)
           VERSION="v-${GITHUB_SHA::7}-$(date +%Y%m%d%H%M%S)"
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           aws s3 cp build/library-app.zip "s3://${{ vars.EB_BUCKET }}/cst-library/$VERSION.zip"
@@ -71,7 +111,7 @@ jobs:
             --application-name "${{ vars.EB_APPLICATION }}" \
             --version-label "$VERSION" \
             --source-bundle S3Bucket="${{ vars.EB_BUCKET }}",S3Key="cst-library/$VERSION.zip" \
-            --description "${{ github.event.head_commit.message || 'manual deploy' }}" | head -c 0
+            --description "$DESCRIPTION" > /dev/null
 
       - name: Deploy (rolling with additional batch)
         run: |
