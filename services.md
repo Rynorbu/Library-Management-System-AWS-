@@ -1,488 +1,698 @@
-# AWS services used in the CST Library Reservation System
+# AWS Services and Architecture: CST Library Reservation System
 
-This file explains **every AWS service** in the project: what it is, **why** we chose it, **how it is configured** here, what it **connects to**, its **security**, the **alternatives** we considered, **where** it lives in the code, which **screenshots** prove it (`steps.md` SS-numbers), and its approximate **cost**.
+This file explains **the architecture in detail** and **every AWS service** in the project:
+- what the service is
+- its **function** here
+- **why** we chose it, and the alternatives
+- how it is **configured**
+- what it **costs**
 
-- **Region:** ap-south-1 (Mumbai). Chosen because it measured the lowest latency from Bhutan and offers every service below.
-- **Built with:** Terraform (`infra/`). The application uses the **AWS SDK for JavaScript v3** (`server/src/services/`, `lambda/`).
-- **Costs** are approximate on-demand prices for ap-south-1. Confirm them in the AWS Pricing Calculator.
+| | |
+|---|---|
+| **Region** | ap-south-1 (Mumbai): the closest AWS region to Bhutan, with every service we need |
+| **Availability Zones** | ap-south-1a (AZ-A) and ap-south-1b (AZ-B) |
+| **Live URL** | `https://d2cv9uchj7nxsw.cloudfront.net` |
+| **Built with** | Terraform (`infra/`), application code uses the AWS SDK for JavaScript v3 |
+| **Costs** | Approximate on-demand prices for ap-south-1 (USD) |
 
 ---
 
 ## Contents
 
-1. [Summary table](#1-summary-table)
-2. [How the services work together (one reservation)](#2-how-the-services-work-together-one-reservation)
-3. [Networking](#3-networking): VPC, subnets and route tables, Internet Gateway, NAT Gateway, VPC endpoints, security groups
-4. [Compute](#4-compute): Elastic Beanstalk, EC2, EC2 Auto Scaling, Application Load Balancer, Lambda
-5. [Data](#5-data): RDS for PostgreSQL, ElastiCache, S3, Secrets Manager
-6. [Messaging and scheduling](#6-messaging-and-scheduling): SQS, SES, EventBridge Scheduler
-7. [Edge and protection](#7-edge-and-protection): CloudFront, WAF
-8. [Monitoring and operations](#8-monitoring-and-operations): CloudWatch, SNS, Budgets and Cost Explorer, Tag Editor
-9. [Security and identity](#9-security-and-identity): IAM, STS, KMS (implicit)
-10. [Delivery tools](#10-delivery-tools-not-aws-services-but-part-of-the-architecture): Terraform, GitHub Actions
-11. [Services considered but not used](#11-services-considered-but-not-used)
-12. [Cost summary](#12-cost-summary)
+**Part A: Architecture**
+1. [The big picture](#1-the-big-picture)
+2. [Architecture diagram](#2-architecture-diagram)
+3. [The layers, top to bottom](#3-the-layers-top-to-bottom)
+4. [Network design](#4-network-design)
+5. [How a request flows (step by step)](#5-how-a-request-flows-step-by-step)
+6. [How email and reminders flow](#6-how-email-and-reminders-flow)
+7. [High availability and what happens when something fails](#7-high-availability-and-what-happens-when-something-fails)
+8. [Security in layers](#8-security-in-layers)
+9. [Deployment flow (CI/CD)](#9-deployment-flow-cicd)
+
+**Part B: Services**
+
+10. [Summary table of all services](#10-summary-table-of-all-services)
+11. [Networking services](#11-networking-services)
+12. [Compute services](#12-compute-services)
+13. [Data services](#13-data-services)
+14. [Messaging and scheduling services](#14-messaging-and-scheduling-services)
+15. [Edge and protection services](#15-edge-and-protection-services)
+16. [Monitoring and cost services](#16-monitoring-and-cost-services)
+17. [Security and identity services](#17-security-and-identity-services)
+18. [Delivery tools](#18-delivery-tools)
+19. [Services considered but not used](#19-services-considered-but-not-used)
+
+**Part C: Cost**
+
+20. [Cost summary](#20-cost-summary)
 
 ---
 
-## 1. Summary table
+# Part A: Architecture
 
-| # | Service | Category | Purpose in this project | Always on / demo week |
+## 1. The big picture
+
+The CST Library system is a **three-tier web application** running on AWS:
+
+| Tier | What it is | AWS services |
+|---|---|---|
+| **Presentation (edge)** | Where users connect | CloudFront, WAF |
+| **Application** | The Node.js/Express API and the React website | Application Load Balancer, Elastic Beanstalk, EC2, Auto Scaling |
+| **Data** | Where information is stored | RDS PostgreSQL, ElastiCache, S3, Secrets Manager |
+
+Next to the request path there is an **asynchronous email path**: SQS → Lambda → SES, triggered by EventBridge Scheduler for daily reminders. Students never wait for an email to be sent.
+
+Around everything there are **supporting services**:
+- **Monitoring:** CloudWatch, SNS, Budgets
+- **Identity:** IAM, STS, KMS
+- **Delivery:** Terraform, GitHub Actions
+
+**Five design goals shaped every choice:**
+1. **Available:** survive the loss of one server or one whole data centre (AZ).
+2. **Correct:** the last copy of a book goes to exactly one student, even under heavy load.
+3. **Secure:** only CloudFront is public; servers and database are private; no stored AWS keys.
+4. **Automated:** the infrastructure is code, and every change is tested and deployed automatically.
+5. **Cheap:** under USD 50 a month, with expensive parts switched on only when needed.
+
+---
+
+## 2. Architecture diagram
+
+```
+                              Students / Librarians (browser)
+                                          │ HTTPS 443
+                                          ▼
+                    ┌────────────────────────────────────────────┐
+                    │  Amazon CloudFront  +  AWS WAF (library-cdn) │   ← the ONLY public entry point
+                    │  HTTPS, edge cache for /assets/*             │
+                    └──────────────────────┬─────────────────────┘
+                                           │ HTTP 80 (CloudFront prefix list only)
+ ┌──────────────────────── VPC 10.0.0.0/16 (ap-south-1) ────────────────────────┐
+ │        AZ-A (ap-south-1a)                       AZ-B (ap-south-1b)            │
+ │ ┌─ Public subnet 10.0.0.0/19 ───────┐   ┌─ Public subnet 10.0.32.0/19 ──────┐ │
+ │ │  NAT-A        ┌───────────────────┴───┴──────────┐        NAT-B           │ │
+ │ │               │   Application Load Balancer      │                         │ │
+ │ └───────────────┴───────┬──────────────────┬───────┴─────────────────────────┘ │
+ │          TCP 8080       │                  │      TCP 8080      (Internet GW)  │
+ │ ┌─ Private app 10.0.64.0/19 ─┐   ┌─ Private app 10.0.96.0/19 ─┐                │
+ │ │  EC2 (Elastic Beanstalk)   │   │  EC2 (Elastic Beanstalk)   │  Auto Scaling  │
+ │ │  ElastiCache (Valkey)      │   │                            │  min 2 / max 4 │
+ │ │  VPC interface endpoints   │   │  VPC interface endpoints   │                │
+ │ └──────────────┬─────────────┘   └──────────────┬─────────────┘                │
+ │       TCP 5432 │ (TLS)                           │                             │
+ │ ┌─ Private DB 10.0.128.0/19 ─┐   ┌─ Private DB 10.0.160.0/19 ─┐                │
+ │ │  RDS PostgreSQL PRIMARY    │──▶│  RDS STANDBY (sync copy)   │  Multi-AZ      │
+ │ └────────────────────────────┘   └────────────────────────────┘  no internet   │
+ └───────────────────────────────────────────────────────────────────────────────┘
+        │ (through VPC endpoints)
+        ├──▶ Secrets Manager (DB password)      ├──▶ S3 (covers, logs, bundles)
+        ├──▶ CloudWatch Logs / Metrics          └──▶ SQS library-notifications ──▶ DLQ
+                                                              │
+                                                              ▼
+                                              Lambda library-notifier ──▶ Amazon SES ──▶ student inbox
+
+ EventBridge Scheduler (08:00 Asia/Thimphu) ──▶ Lambda library-daily-reminders ──▶ app /api/internal/jobs/daily
+ CloudWatch (7 alarms, dashboard) ──▶ SNS library-alerts ──▶ team email        AWS Budgets ($50/month)
+ GitHub Actions ──(OIDC, temporary credentials)──▶ S3 bundle ──▶ Elastic Beanstalk rolling deploy
+```
+
+The full drawn diagram is in the report (Figure 1). The Cloud Architecture Lab file is `docs/architecture/library-architecture.json`.
+
+---
+
+## 3. The layers, top to bottom
+
+### Layer 1: Edge (CloudFront + WAF)
+- Users connect to **CloudFront** over HTTPS, so we get HTTPS without owning a domain.
+- **WAF** inspects every request at the edge location and blocks attacks before they reach Mumbai.
+- Static files (`/assets/*`, the React build) are served from the **edge cache**. Pages and `/api/*` are forwarded to the load balancer with caching off.
+
+### Layer 2: Load balancing (ALB)
+- The **Application Load Balancer** sits in the two public subnets, one in each AZ.
+- Its security group accepts traffic **only from CloudFront's IP list** (`com.amazonaws.global.cloudfront.origin-facing`), so nobody can bypass WAF.
+- It health-checks `/api/health` every few seconds and only sends traffic to healthy servers.
+
+### Layer 3: Application (Elastic Beanstalk on EC2)
+- **2 to 4 EC2 instances** (t3.micro, Node.js 22 on Amazon Linux 2023) in the **private app subnets**, at least one per AZ.
+- Each runs the same Express app, which serves the API and the React website.
+- Servers are **stateless**: sessions are signed JWTs and data lives in RDS, so any server can answer any request and a server can be replaced at any time.
+- **Auto Scaling** adds a server above 70% CPU and removes one below 25%.
+
+### Layer 4: Data (RDS, ElastiCache, S3, Secrets Manager)
+- **RDS PostgreSQL** is the source of truth: books, users, reservations, loans and notifications. It runs **Multi-AZ**: a primary in AZ-A and a synchronous standby in AZ-B.
+- **ElastiCache (Valkey)** caches catalogue and availability reads to take load off the database.
+- **S3** stores book covers (private; served with 1-hour presigned links), ALB logs, deploy bundles and Terraform state.
+- **Secrets Manager** holds the database password; the app reads it at start-up.
+
+### Layer 5: Asynchronous work (SQS, Lambda, SES, EventBridge)
+- Emails are **queued** in SQS and sent by a **Lambda** through **SES**, so the web request never waits for email.
+- **EventBridge Scheduler** starts a daily Lambda at 08:00 Bhutan time for reminders and hold expiry.
+
+### Layer 6: Operations (CloudWatch, SNS, Budgets, IAM, Terraform, GitHub Actions)
+- **CloudWatch** collects logs and metrics; **7 alarms** email the team through **SNS**.
+- **Budgets** warns before USD 50 a month.
+- **IAM** gives every component its own least-privilege role.
+- **Terraform** builds everything; **GitHub Actions** tests and deploys every change.
+
+---
+
+## 4. Network design
+
+### 4.1 The VPC and subnets
+
+One VPC, `10.0.0.0/16`, split into **6 subnets (/19 each, 8,187 usable IPs)**, three tiers × two AZs:
+
+| Tier | AZ-A | AZ-B | What lives there | Route to the internet |
 |---|---|---|---|---|
-| 1 | **Amazon VPC** | Networking | Private network across 2 AZs with public, app and DB tiers | Always |
-| 2 | **Internet Gateway** | Networking | Lets the public load balancer receive traffic from CloudFront | Always |
-| 3 | **NAT Gateway** | Networking | Outbound-only internet for the private app servers | 1 always, 2nd in demo week |
-| 4 | **VPC endpoints** (S3 gateway, interface/PrivateLink) | Networking | Private access to S3, Secrets Manager, SQS and CloudWatch without the internet | S3 always, interface demo week |
-| 5 | **Security groups** | Networking / security | Firewall per tier: CloudFront → ALB → app → DB/cache | Always |
-| 6 | **AWS Elastic Beanstalk** | Compute | Runs and deploys the Node.js app (provisioning, health, rolling deploys, updates) | Always |
-| 7 | **Amazon EC2** | Compute | The 2–4 virtual servers running the Express app | Always |
-| 8 | **EC2 Auto Scaling** | Compute | Keeps 2–4 instances across 2 AZs and replaces failed ones | Always |
-| 9 | **Application Load Balancer** | Networking | Spreads requests across healthy instances, health checks | Always |
-| 10 | **AWS Lambda** | Compute (serverless) | Email sender (SQS → SES) and the daily reminder job | Always |
-| 11 | **Amazon RDS for PostgreSQL** | Database | Books, users, reservations, loans, waitlist; row locking | Always (Multi-AZ + replica in demo week) |
-| 12 | **Amazon ElastiCache (Valkey)** | Database / cache | Caches catalogue pages to reduce database load | Demo week |
-| 13 | **Amazon S3** | Storage | Book covers, load-balancer logs, deploy bundles, Terraform state | Always |
-| 14 | **AWS Secrets Manager** | Security | Stores the database credentials; the app reads them at start-up | Always |
-| 15 | **Amazon SQS** | Messaging | Queue of emails to send, plus a dead-letter queue for failures | Always |
-| 16 | **Amazon SES** | Messaging | Sends the actual emails to students | Always |
-| 17 | **Amazon EventBridge Scheduler** | Scheduling | Runs the reminders Lambda every day at 08:00 Bhutan time | Always |
-| 18 | **Amazon CloudFront** | Content delivery | HTTPS entry point, edge cache for static files, hides the ALB | Always |
-| 19 | **AWS WAF** | Security | Blocks common attacks, SQL injection, floods and the internal API | Always |
-| 20 | **Amazon CloudWatch** | Monitoring | Logs, metrics, 7 alarms, dashboard, Logs Insights | Always |
-| 21 | **Amazon SNS** | Messaging | Emails the alarms to the project owner | Always |
-| 22 | **AWS IAM** (+ STS) | Security | Least-privilege roles, GitHub OIDC (no stored keys), IAM user with MFA | Always |
-| 23 | **AWS Budgets / Cost Explorer** | Cost management | Monthly cost alert and cost reporting | Always |
-| 24 | **AWS KMS** (implicit) | Security | AWS-managed keys behind RDS, Secrets Manager and ElastiCache encryption | Always |
-| 25 | **Resource Groups & Tag Editor** | Management | Finds every resource tagged `Project = cst-library` (cost and clean-up) | Always |
+| **Public** | 10.0.0.0/19 | 10.0.32.0/19 | ALB, NAT Gateways | Internet Gateway (two-way) |
+| **Private app** | 10.0.64.0/19 | 10.0.96.0/19 | EC2 instances, ElastiCache, interface endpoints | NAT Gateway in the same AZ (outbound only) |
+| **Private DB** | 10.0.128.0/19 | 10.0.160.0/19 | RDS primary and standby | **None**: local routes only |
 
-**Total: 20+ distinct AWS services** (the proposal promised "more than 15").
+### 4.2 Route tables
+
+| Route table | Routes | Why |
+|---|---|---|
+| `public-rt` | `0.0.0.0/0 → Internet Gateway` | The ALB receives traffic; NAT reaches the internet |
+| `private-app-a-rt` | `0.0.0.0/0 → NAT-A`, S3 → gateway endpoint | AZ-A servers go out through their own NAT |
+| `private-app-b-rt` | `0.0.0.0/0 → NAT-B`, S3 → gateway endpoint | AZ-B servers have their own NAT, so there is no cross-AZ single point of failure |
+| `db-rt` | local only | The database can never reach or be reached from the internet |
+
+### 4.3 Why each network piece exists
+
+| Piece | Function | Why |
+|---|---|---|
+| **Two AZs** | Two physically separate data centres | Lose one, keep running |
+| **Public subnets** | Only for things that must face the internet | Smallest possible public surface (ALB + NAT) |
+| **Private app subnets** | Servers with no public IP | Cannot be attacked directly from the internet |
+| **Private DB subnets** | Database with no internet route | Even a mistake in a security group can't expose it to the internet |
+| **NAT Gateway per AZ** | Outbound-only internet for servers (npm, Beanstalk agent, SES) | One NAT would be a single point of failure for both AZs |
+| **S3 gateway endpoint** | Private, free path to S3 | Covers and bundles never touch the internet or NAT |
+| **Interface endpoints** | Private path to Secrets Manager, SQS, CloudWatch Logs and Monitoring | AWS API traffic stays on AWS's network; lower NAT data cost |
+
+### 4.4 Security group chain
+
+Each tier only accepts traffic from the tier directly in front of it. Rules point at other **security groups**, not IP addresses, so they stay correct when Auto Scaling replaces servers.
+
+```
+Internet ──443──▶ CloudFront+WAF ──80 (prefix list)──▶ sg-alb ──8080──▶ sg-app ──5432──▶ sg-db
+                                                                            ├──6379──▶ sg-cache
+                                                                            └──443───▶ sg-endpoints
+```
+
+| Security group | Inbound rule | Attached to |
+|---|---|---|
+| `library-alb` | TCP 80 from the CloudFront managed prefix list only | Load balancer |
+| `library-app` | TCP 8080 from `library-alb` | EC2 instances |
+| `library-db` | TCP 5432 from `library-app` | RDS |
+| `library-cache` | TCP 6379 from `library-app` | ElastiCache |
+| `library-endpoints` | TCP 443 from `library-app` | Interface endpoints |
 
 ---
 
-## 2. How the services work together (one reservation)
+## 5. How a request flows (step by step)
+
+Example: **a student reserves a book.**
 
 | Step | What happens | Services |
 |---|---|---|
-| 1 | A student opens `https://dxxxx.cloudfront.net` | CloudFront |
-| 2 | WAF checks the request (attacks, SQL injection, rate limit) | WAF |
-| 3 | CloudFront serves `/assets/*` from the edge cache; pages and `/api/*` go to the load balancer | CloudFront → Internet Gateway → ALB |
-| 4 | The ALB picks a healthy server in AZ-A or AZ-B | ALB, EC2, Auto Scaling, Elastic Beanstalk |
-| 5 | The app reads catalogue data from the cache, or from the read replica | ElastiCache, RDS read replica |
-| 6 | Reserve: `BEGIN; SELECT … FOR UPDATE; INSERT reservation + email row; COMMIT` on the primary database | RDS (Multi-AZ) |
-| 7 | After COMMIT the app puts an email message on the queue and answers the student immediately | SQS (through a VPC endpoint) |
-| 8 | SQS triggers the notifier Lambda, which sends the email | Lambda → SES → student inbox |
-| 9 | If sending fails 3 times, the message moves to the dead-letter queue, and an alarm emails the owner | SQS DLQ → CloudWatch alarm → SNS |
-| 10 | The Lambda reports "sent" back to the app, shown in the librarian's Email log | Lambda → CloudFront → app |
-| 11 | Every day at 08:00, the scheduler runs the reminders job | EventBridge Scheduler → Lambda → app |
-| 12 | Book covers are uploaded to S3 and shown with 1-hour presigned links | S3 (gateway endpoint) |
-| — | At start-up each server reads the DB password | Secrets Manager |
-| — | Logs, metrics and alarms for everything | CloudWatch, SNS |
-| — | New code: GitHub Actions signs in with OIDC and deploys a rolling update | IAM/STS, S3, Elastic Beanstalk |
+| 1 | The browser opens `https://d2cv9uchj7nxsw.cloudfront.net` and sends `POST /api/reservations` with the JWT | CloudFront |
+| 2 | WAF checks the request: common attacks, SQL injection, rate limit, internal-path rule | WAF |
+| 3 | CloudFront forwards the API call to the ALB (static files would come from the edge cache) | CloudFront → Internet Gateway → ALB |
+| 4 | The ALB picks a healthy server in AZ-A or AZ-B | ALB, EC2, Auto Scaling |
+| 5 | The app checks the JWT and the student's role | EC2 (Express) |
+| 6 | The app opens a transaction on the **RDS primary** over verified TLS: `SELECT … FOR UPDATE` locks the book row | RDS |
+| 7 | If a copy is free: insert a `reserved` row (48-hour pickup) and reduce available copies. If not: insert a `waitlisted` row | RDS |
+| 8 | In the **same transaction** it inserts an email row into the `notifications` table (the **outbox**), then `COMMIT` | RDS |
+| 9 | The app answers the student immediately, then publishes the email to SQS through the VPC endpoint | SQS |
+| 10 | The cached catalogue version is bumped so the next read shows the new availability | ElastiCache |
+
+**Why the lock matters:** if 20 students press "Reserve" on the last copy at the same instant, the database queues them on the row lock. The first gets the copy; the rest see zero copies and join the waitlist in order. Our automated test proves exactly one wins.
 
 ---
 
-## 3. Networking
+## 6. How email and reminders flow
 
-### 3.1 Amazon VPC (Virtual Private Cloud)
+### 6.1 Reservation and "book available" emails
 
-**What it is:** a private, isolated network inside AWS, where you choose the IP range, the subnets and the routing.
+```
+App (outbox row committed) ──▶ SQS library-notifications ──▶ Lambda library-notifier ──▶ SES ──▶ inbox
+                                   │ fails 3 times                     │
+                                   ▼                                   └─▶ reports "sent"/"failed" to app
+                           SQS DLQ (14 days) ──▶ CloudWatch alarm ──▶ SNS ──▶ team email
+```
 
-**Why we use it:** the database and app servers must never be reachable from the internet. A custom VPC lets us put only the load balancer in public subnets and keep everything else private. Using **two Availability Zones** (two separate data centres) means the system survives the loss of one.
+1. The email row is saved **with** the reservation, so an email is never lost and is never sent for a failed reservation.
+2. The app publishes it to SQS after commit. If SQS is unavailable, a retry job republishes pending rows every minute. `FOR UPDATE SKIP LOCKED` stops two servers sending the same email.
+3. SQS triggers the **notifier Lambda** with up to 10 messages. It sends each email with SES and reports only the failed ones back (**partial batch failures**).
+4. A failed message is retried; after **3 attempts** it moves to the **dead-letter queue**, the `library-email-dlq` alarm fires, and the team gets an email.
+5. The Lambda tells the app the result, so the librarian's **Email log** shows *In SQS → Sent* (or *Failed*).
 
-**How it is configured:**
-| Item | Value |
-|---|---|
-| CIDR | `10.0.0.0/16` |
-| AZs | `ap-south-1a` (AZ-A), `ap-south-1b` (AZ-B) |
-| Public subnets | `public-a` 10.0.0.0/19, `public-b` 10.0.32.0/19: ALB, NAT |
-| Private app subnets | `private-app-a` 10.0.64.0/19, `private-app-b` 10.0.96.0/19: EC2, ElastiCache, interface endpoints |
-| Private DB subnets | `private-db-a` 10.0.128.0/19, `private-db-b` 10.0.160.0/19: RDS |
-| Subnet size | /19 = 8,192 addresses, **8,187 usable** (AWS reserves 5 per subnet) |
-| Route tables | public → Internet Gateway; private-app-a/b → NAT + S3 endpoint; DB → local only (no internet) |
-| DNS | hostnames and resolution on (needed for endpoints and RDS names) |
+### 6.2 Daily reminders
 
-**Security:** three tiers. The DB subnets have **no route to the internet at all**. Instances get **no public IP**.
-**Alternatives:** the default VPC has only public subnets, so it was rejected for security.
-**Where:** `infra/network.tf`
-**Evidence:** SS-12 (resource map), SS-13 (subnets), SS-14 (route table), SS-31 (no public IP)
-**Cost:** the VPC itself is free.
+```
+EventBridge Scheduler (cron 0 8 * * ? *, Asia/Thimphu) ──▶ Lambda library-daily-reminders
+     ──▶ HTTPS POST /api/internal/jobs/daily (with X-Internal-Token) ──▶ app
+     ──▶ expires uncollected 48-hour holds, promotes the waitlist, queues pickup/due/overdue reminders
+     ──▶ the emails follow the same SQS → Lambda → SES path
+```
 
-### 3.2 Internet Gateway (IGW)
+---
 
-**What it is:** the VPC's door to the internet.
-**Why:** the public load balancer must receive traffic from CloudFront, and the NAT Gateway needs it to reach the internet.
-**Config:** one IGW attached to the VPC. The public route table sends `0.0.0.0/0` to it.
-**Security:** only the public subnets use it. The ALB security group allows only CloudFront.
-**Where:** `infra/network.tf` · **Evidence:** SS-12 · **Cost:** free.
+## 7. High availability and what happens when something fails
 
-### 3.3 NAT Gateway (+ Elastic IP)
-
-**What it is:** a managed device that lets private servers make **outbound** connections (downloads, AWS APIs) while blocking all **inbound** connections from the internet.
-**Why:** the Beanstalk servers are private but must download npm packages, talk to the Beanstalk service and call SES.
-**Config:** `library-nat-a` in `public-a` with an Elastic IP. In demo week, **`library-nat-b`** in `public-b`, so each AZ has its own exit (removes a single point of failure). Without it, AZ-B routes through NAT-A.
-**Security:** outbound only, so nothing on the internet can start a connection to the servers.
-**Alternatives:** NAT instances (cheaper, but you patch and scale them yourself). Public IPs on the servers (rejected: it exposes them).
-**Where:** `infra/network.tf` (`enable_second_nat`) · **Evidence:** SS-12, SS-14, SS-74d
-**Cost:** the biggest fixed cost: **~$1.3/day per NAT** + data processing.
-
-### 3.4 VPC endpoints (S3 gateway endpoint + interface endpoints / AWS PrivateLink)
-
-**What they are:** private connections from the VPC to AWS services, so traffic doesn't go out through the NAT and the internet.
-**Why:** better security (AWS API traffic stays inside AWS's network), lower latency and lower NAT data cost.
-**Config:**
-| Endpoint | Type | Used for | When |
-|---|---|---|---|
-| `com.amazonaws.ap-south-1.s3` | **Gateway** (free) | book cover uploads/downloads, bundle downloads | always |
-| `…secretsmanager` | Interface | reading the DB secret at start-up | demo week |
-| `…sqs` | Interface | publishing email messages | demo week |
-| `…logs` | Interface | streaming logs to CloudWatch | demo week |
-| `…monitoring` | Interface | CloudWatch metrics | demo week |
-
-Interface endpoints sit in both app subnets, with **private DNS** on (the SDK uses them automatically) and the security group `library-endpoints` (443 from the app only).
-**Note:** the NAT is still needed for the Beanstalk agent, npm and SES.
-**Where:** `infra/network.tf` (`enable_interface_endpoints`) · **Evidence:** SS-14, SS-74c
-**Cost:** gateway endpoint free. Interface endpoints **~$0.25/day each per AZ** (≈ $2/day for 4 × 2).
-
-### 3.5 Security groups (+ CloudFront managed prefix list)
-
-**What they are:** stateful firewalls attached to resources. They allow only the traffic you list.
-**Why:** each tier may only be reached by the tier in front of it (**defence in depth**).
-**Config:**
-| Group (display name) | Inbound rule | Attached to |
+| Failure | What the system does | What the student sees |
 |---|---|---|
-| `library-alb` (sg-alb) | TCP 80 from **`com.amazonaws.global.cloudfront.origin-facing`** prefix list only | load balancer |
-| `library-app` (sg-app) | TCP 8080 from `library-alb` | EC2 instances |
-| `library-db` (sg-db) | TCP 5432 from `library-app` | RDS + replica |
-| `library-cache` (sg-cache) | TCP 6379 from `library-app` | ElastiCache |
-| `library-endpoints` (sg-endpoints) | TCP 443 from `library-app` | interface endpoints |
+| **One EC2 server crashes** | The ALB health check marks it unhealthy and stops routing to it; Auto Scaling launches a replacement | Nothing: the other server answers |
+| **A whole AZ goes down** | The ALB sends all traffic to the other AZ; RDS fails over to the standby; NAT in the other AZ still works | A few seconds of errors, then normal |
+| **RDS primary fails** | Multi-AZ promotes the standby in AZ-B (about 60–120 s), same endpoint name, no data loss (synchronous copy) | A short pause, then normal |
+| **ElastiCache fails** | The app falls back to an in-memory cache and reads from RDS | Slightly slower pages |
+| **SQS, Lambda or SES fails** | Reservations still succeed; emails wait in the outbox or the queue and are retried | The email arrives later |
+| **Email keeps failing** | After 3 tries it goes to the DLQ, and the alarm emails the team | Team investigates |
+| **A bad deployment** | New instances fail health checks; Elastic Beanstalk rolls back; GitHub Actions fails the job | Nothing: the old version keeps running |
+| **Whole region fails** | Not covered (backups are in the same region) | Site down: acceptable for a college library; future work is cross-region backups |
 
-**Security result:** the load balancer can't be reached directly (proved by SS-72), and the database accepts connections only from the app servers.
-**Where:** `infra/security_groups.tf` · **Evidence:** SS-15, SS-16, SS-17, SS-72 · **Cost:** free.
+**Tested on the live system:**
+- An EC2 instance was terminated: the site stayed up and Auto Scaling replaced it.
+- Emails to unverified addresses went to the DLQ and raised the alarm.
 
 ---
 
-## 4. Compute
+## 8. Security in layers
 
-### 4.1 AWS Elastic Beanstalk
+| Layer | Controls |
+|---|---|
+| **Edge** | HTTPS only (HTTP redirected); WAF: AWS common rules, SQL-injection rules, 3,000 requests / 5 min per IP, `/api/internal/` blocked without the token |
+| **Network** | Private subnets; no public IPs on servers; DB subnets with no internet route; security group chain; ALB only accepts CloudFront |
+| **Identity** | One least-privilege IAM role per component; IMDSv2 required on EC2; GitHub deploys with OIDC (temporary credentials, no stored keys); IAM user with MFA, never root |
+| **Data** | RDS, S3, ElastiCache, SQS and Secrets Manager encrypted at rest (KMS / SSE); TLS to RDS with **certificate verification** (AWS CA bundle) and to ElastiCache; S3 Block Public Access; covers only via 1-hour presigned URLs |
+| **Secrets** | DB password only in Secrets Manager; `terraform.tfvars`, `backend.hcl` and state files never committed |
+| **Application** | bcrypt password hashes; signed JWTs; role checks (student/librarian); zod input validation; helmet security headers; login rate limit; sign-up cannot create a librarian; `trust proxy 2` so limits use the real client IP |
 
-**What it is:** a managed platform (PaaS). You upload the code; it creates and manages the EC2 instances, Auto Scaling group, load balancer, health monitoring and deployments.
-**Why:** the proposal's core service. It gives load balancing, scaling, rolling deployments and health checks with far less setup than building them by hand. We still control the VPC, load balancer security and IAM ourselves.
-**Config (`cst-library` / `cst-library-prod`):**
+---
+
+## 9. Deployment flow (CI/CD)
+
+```
+git push main ──▶ TEST ──pass──▶ BUILD ──pass──▶ DEPLOY ──▶ health OK? ──yes──▶ smoke test, update Lambdas ──▶ LIVE
+                   │ fail                                    │ no
+                   ▼                                         ▼
+             nothing deploys                     Elastic Beanstalk rolls back, job fails
+```
+
+| Stage | What it does |
+|---|---|
+| **Test** | Starts a PostgreSQL 16 container and runs **10 API tests**: login, roles, the full reserve → waitlist → checkout → return flow, a 20-student race, no duplicate emails, verified TLS |
+| **Build** | Builds the React app and creates three zip bundles (app, notifier Lambda, reminders Lambda) |
+| **Deploy** | Signs in to AWS with **OIDC** (`github-actions-library-deploy`) in the `production` environment, uploads the bundle to S3, creates a new Beanstalk version and starts a **rolling deploy with an additional batch** (always 2 healthy servers) |
+| **Verify** | Waits until the environment is Ready and checks the running version; fails if Beanstalk rolled back. Smoke-tests `/api/health` and updates both Lambdas |
+
+**Infrastructure** changes go through Terraform: `terraform plan` → review → `terraform apply`. `demo.tfvars` switches on the demo extras, and `pause.ps1` / `resume.ps1` stop and restart the stack.
+
+---
+
+# Part B: Services
+
+## 10. Summary table of all services
+
+| # | Service | Category | Function in this project | When on |
+|---|---|---|---|---|
+| 1 | **Amazon VPC** | Networking | Private network over 2 AZs with public, app and DB tiers | Always |
+| 2 | **Internet Gateway** | Networking | Lets the public ALB receive traffic and the NAT reach the internet | Always |
+| 3 | **NAT Gateway** | Networking | Outbound-only internet for private servers | 1 always, 2nd in demo period |
+| 4 | **VPC endpoints** | Networking | Private access to S3, Secrets Manager, SQS, CloudWatch | S3 always, interface in demo period |
+| 5 | **Security groups** | Networking/security | Firewall per tier | Always |
+| 6 | **Elastic Beanstalk** | Compute | Runs, scales and deploys the Node.js app | Always |
+| 7 | **Amazon EC2** | Compute | The 2–4 servers running Express | Always |
+| 8 | **EC2 Auto Scaling** | Compute | Keeps 2–4 instances, replaces failed ones | Always |
+| 9 | **Application Load Balancer** | Networking | Spreads requests over healthy servers in both AZs | Always |
+| 10 | **AWS Lambda** | Serverless compute | Email sender and daily-job trigger | Always |
+| 11 | **Amazon RDS for PostgreSQL** | Database | Main database with row locking | Always (Multi-AZ in demo period) |
+| 12 | **Amazon ElastiCache (Valkey)** | Cache | Catalogue/availability cache | Demo period |
+| 13 | **Amazon S3** | Storage | Covers, ALB logs, deploy bundles, Terraform state | Always |
+| 14 | **AWS Secrets Manager** | Security | Database credentials | Always |
+| 15 | **Amazon SQS** | Messaging | Email queue + dead-letter queue | Always |
+| 16 | **Amazon SES** | Messaging | Sends emails | Always |
+| 17 | **Amazon EventBridge Scheduler** | Scheduling | Daily 08:00 reminders job | Always |
+| 18 | **Amazon CloudFront** | Content delivery | HTTPS entry point, edge cache | Always |
+| 19 | **AWS WAF** | Security | Blocks attacks, floods and the internal API | Always |
+| 20 | **Amazon CloudWatch** | Monitoring | Logs, metrics, 7 alarms, dashboard | Always |
+| 21 | **Amazon SNS** | Messaging | Emails alarms to the team | Always |
+| 22 | **AWS IAM + STS** | Identity | Least-privilege roles, GitHub OIDC | Always |
+| 23 | **AWS KMS** (implicit) | Security | Encryption keys for RDS, Secrets Manager, ElastiCache | Always |
+| 24 | **AWS Budgets / Cost Explorer** | Cost | Monthly alert and cost reports | Always |
+| 25 | **Resource Groups & Tag Editor** | Management | Find all `Project = cst-library` resources | Always |
+
+**More than 20 AWS services** (the proposal promised "more than 15").
+
+---
+
+## 11. Networking services
+
+### 11.1 Amazon VPC
+- **What it is:** a private, isolated network in AWS where we choose the IP range, subnets and routing.
+- **Function:** holds all our servers, database and cache in three tiers across two AZs (see section 4).
+- **Why:** the default VPC only has public subnets. A custom VPC lets us keep everything except the ALB private, and two AZs give availability.
+- **Config:** `10.0.0.0/16`, 6 × /19 subnets, 4 route tables, DNS hostnames and resolution on. Code: `infra/network.tf`.
+- **Cost:** free.
+
+### 11.2 Internet Gateway
+- **What it is:** the VPC's two-way door to the internet.
+- **Function:** lets the public ALB receive CloudFront's traffic and lets the NAT Gateways reach the internet.
+- **Why:** without it nothing in the VPC could talk to the internet. Only the public subnets route to it.
+- **Cost:** free.
+
+### 11.3 NAT Gateway (+ Elastic IP)
+- **What it is:** a managed device that allows **outbound** connections from private subnets and blocks all **inbound** ones.
+- **Function:** private servers download npm packages, talk to the Beanstalk service and call SES.
+- **Why:** servers stay private but still have internet access. In the demo period there is **one per AZ** (`library-nat-a`, `library-nat-b`), so losing one AZ doesn't cut the other off.
+- **Alternatives:** a NAT instance (cheaper, but we would have to patch and scale it); public IPs on servers (rejected: exposes them).
+- **Cost:** **~$1.30/day per NAT** plus ~$0.056 per GB processed. This is the largest fixed cost, which is why the second NAT is demo-only and `pause.ps1` removes the NATs overnight.
+
+### 11.4 VPC endpoints (gateway + interface / PrivateLink)
+- **What they are:** private connections from the VPC to AWS services, without the internet.
+- **Function:**
+
+| Endpoint | Type | Used for |
+|---|---|---|
+| S3 | Gateway (free) | Cover uploads/downloads, bundle downloads |
+| Secrets Manager | Interface | Reading the DB password at start-up |
+| SQS | Interface | Publishing email messages |
+| CloudWatch Logs | Interface | Streaming logs |
+| CloudWatch Monitoring | Interface | Sending metrics |
+
+- **Why:** better security (traffic stays on AWS's network), lower latency, and less NAT data cost. Private DNS is on, so the SDK uses them automatically.
+- **Cost:** S3 gateway endpoint free. Interface endpoints **~$0.25/day each per AZ** (4 × 2 AZs ≈ $2/day), demo period only.
+
+### 11.5 Security groups (+ CloudFront managed prefix list)
+- **What they are:** stateful firewalls attached to resources; they allow only the traffic listed.
+- **Function:** the chain CloudFront → ALB → app → DB/cache/endpoints (see section 4.4).
+- **Why:** defence in depth. Even if one layer is misconfigured, the next still protects the data. The prefix list makes WAF impossible to bypass.
+- **Code:** `infra/security_groups.tf`.
+- **Cost:** free.
+
+### 11.6 Application Load Balancer (Elastic Load Balancing)
+- **What it is:** a layer-7 (HTTP) load balancer.
+- **Function:** one entry point behind CloudFront that spreads requests over healthy instances in both AZs.
+- **Config:**
+  - internet-facing in both public subnets, HTTP 80 listener (users get HTTPS from CloudFront)
+  - target port 8080, health check `/api/health`
+  - access logs to S3
+- **Why:** health checks by URL path and automatic removal of bad servers. A Network Load Balancer works at layer 4 and can't check paths.
+- **Cost:** **~$0.60/day** plus LCU usage.
+
+---
+
+## 12. Compute services
+
+### 12.1 AWS Elastic Beanstalk
+- **What it is:** a managed platform (PaaS). You upload code; it creates and runs the EC2 instances, Auto Scaling group, ALB, health monitoring and deployments.
+- **Function:** runs the Express API and the React site in environment `cst-library-prod`.
+- **Why:** our app is one Node.js service. Beanstalk gives load balancing, auto scaling, rolling deploys, rollback and platform patching without building a container cluster. We still define the VPC, security groups and IAM ourselves. It was the core service in our proposal.
+- **Config:**
+
 | Setting | Value | Purpose |
 |---|---|---|
-| Platform | **Node.js 22 on Amazon Linux 2023** | Node 20 is end-of-life |
-| Environment type | Load balanced, **Application Load Balancer** | high availability |
-| Instances | `t3.micro`, **min 2 / max 4**, private app subnets, no public IP, **IMDSv2 only**, gp3 | security + availability |
-| Scaling | CPU > 70 % add, < 25 % remove | scalability |
-| Health check | `/api/health` on port 8080 (also checks the database) | only healthy servers get traffic |
-| Deployment | **Rolling with additional batch**, batch 1 | zero downtime, auto rollback on failure |
-| Managed platform updates | on, weekly, minor + patch | OS/Node patched automatically ("no servers to patch") |
-| Health reporting | **Enhanced** | detailed health per instance |
-| Logs | streamed to CloudWatch, 14 days | troubleshooting |
-| ALB access logs | to S3 `library-logs-…/alb` | audit + traffic analysis |
-| Environment properties | `DB_SECRET_ARN`, `SQS_QUEUE_URL`, `S3_BUCKET`, `APP_URL`, `REDIS_URL`, `DATABASE_READ_URL`, … | each AWS feature switched on by config, so the same code also runs on a laptop |
+| Platform | Node.js 22 on Amazon Linux 2023 | Node 20 is end-of-life |
+| Environment type | Load balanced (ALB) | High availability |
+| Instances | t3.micro, min 2 / max 4, private subnets, no public IP, IMDSv2 | Security + availability |
+| Scaling | Add at CPU > 70%, remove at < 25% | Scalability |
+| Deployment | Rolling with additional batch, batch size 1 | Zero downtime, auto rollback |
+| Health | Enhanced, `/api/health` | Only healthy servers get traffic |
+| Managed updates | Weekly, minor + patch | OS and Node patched automatically |
+| Logs | Streamed to CloudWatch, 14 days | Troubleshooting |
 
-Also in the code: `server/.ebextensions/01-environment.config`. Graceful shutdown on SIGTERM (`server/src/index.js`) so rolling deploys don't drop requests.
-**Alternatives:** **ECS/Fargate** (more setup: containers, task definitions); **EKS** (control plane ≈ $73/month, too complex for this size); **Lambda + API Gateway** (would need a rewrite for DB transactions and pooling). The proposal chose Beanstalk for simplicity and cost.
-**Where:** `infra/beanstalk.tf`, `server/.ebextensions/`, `.github/workflows/deploy.yml` · **Evidence:** SS-26–SS-30, SS-69
-**Cost:** Beanstalk itself is free. You pay for the EC2 instances and the ALB.
+- **Alternatives:**
+  - ECS/Fargate: more setup (containers, task definitions).
+  - EKS: control plane ≈ $73/month, too complex.
+  - Lambda + API Gateway: would need a rewrite for transactions and connection pooling.
+- **Cost:** Beanstalk itself is **free**; you pay for the EC2 instances and the ALB.
 
-### 4.2 Amazon EC2 (Elastic Compute Cloud)
+### 12.2 Amazon EC2
+- **What it is:** virtual servers.
+- **Function:** the 2–4 servers that run the app, created by Beanstalk.
+- **Config:** t3.micro (2 vCPU burst, 1 GiB), Amazon Linux 2023, instance profile `library-ec2-role`, no SSH key, IMDSv2 only.
+- **Why:** smallest instance that runs Node.js comfortably; CPU stayed under 1% in the demo.
+- **Cost:** **~$0.30/day per instance** (2 normally = ~$0.60/day).
 
-**What it is:** virtual servers.
-**Why:** they run the Express API and serve the React app. Beanstalk creates and manages them.
-**Config:** `t3.micro` (2 vCPU burst, 1 GiB), Amazon Linux 2023, instance profile `library-ec2-role`, security group `library-app`, private subnets, IMDSv2 only, no SSH key.
-**Security:** no public IP, no SSH, least-privilege role, OS patched by managed updates.
-**Where:** `infra/beanstalk.tf` · **Evidence:** SS-27, SS-31, SS-75a
-**Cost:** ~$0.3/day per instance (2 normally).
+### 12.3 EC2 Auto Scaling
+- **What it is:** keeps a group of instances at the right size and replaces unhealthy ones.
+- **Function:**
+  - **Availability:** one instance per AZ minimum, and automatic replacement.
+  - **Scalability:** adds servers at busy times, such as the start of a semester.
+- **Proof:** terminating an instance kept the site up, and a replacement launched automatically.
+- **Cost:** free (you pay for the instances).
 
-### 4.3 Amazon EC2 Auto Scaling
+### 12.4 AWS Lambda
+- **What it is:** serverless functions that run only when triggered; you pay per request and per millisecond.
+- **Function:**
 
-**What it is:** keeps a group of EC2 instances at the right size, and replaces unhealthy ones.
-**Why:** **availability** (an instance in each AZ; replacement if one dies) and **scalability** (adds instances at start-of-semester peaks).
-**Config:** min 2, max 4, across both AZs. Scale on average CPU (70 % / 25 %). Managed by Beanstalk.
-**Proof:** failure test N-1. One instance is terminated, the site keeps answering 200, and Auto Scaling launches a replacement (SS-75a, SS-75b).
-**Where:** `infra/beanstalk.tf` · **Cost:** free (you pay for the instances).
-
-### 4.4 Elastic Load Balancing: Application Load Balancer (ALB)
-
-**What it is:** a layer-7 (HTTP) load balancer.
-**Why:** one entry point that spreads requests over the healthy instances in both AZs, and removes unhealthy ones automatically.
-**Config:** internet-facing in `public-a` + `public-b`. Listener HTTP 80 (users get HTTPS from CloudFront). Target port 8080. Health check `/api/health` (200). Security group `library-alb` (CloudFront only). Access logs to S3. The app trusts the 2 proxies (CloudFront + ALB) to read the real client IP (`app.set('trust proxy', 2)`).
-**Alternatives:** Network Load Balancer (layer 4, no HTTP health checks by path); Classic LB (legacy).
-**Where:** `infra/beanstalk.tf`, `infra/security_groups.tf` · **Evidence:** SS-17, SS-30
-**Cost:** ~$0.6/day + LCU usage.
-
-### 4.5 AWS Lambda
-
-**What it is:** serverless functions. Code runs only when triggered, and you pay per request and per millisecond.
-**Why:** sending emails and running a daily job are short, event-driven tasks. Lambda scales automatically, costs almost nothing, and keeps that work off the web servers.
-**Functions:**
 | Function | Trigger | What it does | Config |
 |---|---|---|---|
-| **`library-notifier`** (`lambda/notifier/index.mjs`) | **SQS** `library-notifications`, batch 10, **ReportBatchItemFailures** | sends each email via **SES**, logs `email_sent`/`email_failed` as JSON, reports `sent`/`failed` back to the app's `/api/internal/notifications/:id/status` | Node.js 22, arm64, 30 s, 256 MB, role `library-notifier-role` |
-| **`library-daily-reminders`** (`lambda/reminders/index.mjs`) | **EventBridge Scheduler**, daily 08:00 Asia/Thimphu | calls the app's `/api/internal/jobs/daily`: expires uncollected holds, promotes the waitlist, queues pickup/due/overdue reminders | Node.js 22, arm64, 30 s, 128 MB, role `library-reminders-role` |
+| `library-notifier` | SQS `library-notifications` (batch 10, partial batch failures) | Sends each email with SES, logs `email_sent`/`email_failed`, reports status to the app | Node.js 22, arm64, 30 s, 256 MB |
+| `library-daily-reminders` | EventBridge Scheduler, 08:00 daily | Calls `/api/internal/jobs/daily` to expire holds, promote waitlists and queue reminders | Node.js 22, arm64, 30 s, 128 MB |
 
-**Design points:**
-- **Partial batch failures:** only failed messages are retried, not the whole batch.
-- **Outside the VPC:** they call SES and the app's public HTTPS URL, so they need no NAT or database credentials. The business logic stays in one place (the app).
-- **Shared secret** `X-Internal-Token` protects the internal API, and WAF also blocks requests without the header.
-
-**Where:** `infra/lambda.tf`, `lambda/` · **Evidence:** SS-32, SS-33, SS-45
-**Cost:** within the free tier for this usage (≈ $0).
+- **Why:** short, event-driven jobs. They scale automatically, cost almost nothing, and keep slow work off the web servers. They run **outside the VPC** because they only need SES and the app's HTTPS URL: no NAT cost and no database credentials. **arm64 (Graviton)** is cheaper.
+- **Cost:** within the free tier (1 million requests/month): **≈ $0**.
 
 ---
 
-## 5. Data
+## 13. Data services
 
-### 5.1 Amazon RDS for PostgreSQL
+### 13.1 Amazon RDS for PostgreSQL
+- **What it is:** a managed relational database; AWS handles backups, patching, encryption and failover.
+- **Function:** stores users, books, reservations, loans, notifications (the outbox) and the activity log.
+- **Why PostgreSQL:**
+  - The data is relational, with foreign keys.
+  - The key requirement, "the last copy goes to one student", needs **row locks** (`SELECT … FOR UPDATE`) and real transactions.
+  - Check constraints and partial unique indexes stop bad data even if the code has a bug.
+  - DynamoDB was rejected because it has no joins and the waitlist logic would need complex conditional writes.
+- **Config:**
 
-**What it is:** a managed relational database (AWS handles backups, patching and failover).
-**Why PostgreSQL:** the data is relational (users, books, reservations, loans) with foreign keys, and the most important requirement is **"two students cannot take the last copy"**. PostgreSQL row locking does exactly this:
-```sql
-BEGIN;
-SELECT * FROM books WHERE id = $1 FOR UPDATE;   -- lock the book row
--- reserve a copy, or add to the waitlist (FIFO by created_at)
-INSERT INTO notifications (...);                -- email "outbox" row in the SAME transaction
-COMMIT;
-```
-Proved by the race test: 30 simultaneous requests → **1 reserved, 29 waitlisted in order** (SS-62).
-**Config:**
 | Setting | Value |
 |---|---|
-| Instance | `library-db`, PostgreSQL 16, **db.t4g.micro**, 20 GiB gp3 |
-| Network | private DB subnets, `library-db` security group, **not publicly accessible** |
-| Encryption | at rest (KMS), in transit (TLS, `DB_SSL=true`) |
-| Backups | automated, 7 days |
-| **Multi-AZ** (demo week) | synchronous **standby in AZ-B** with **automatic failover** (measured in failure test N-2) |
-| **Read replica** (demo week) | `library-db-replica` in AZ-B, asynchronous, used for catalogue browsing (`readQuery()` in `server/src/db/index.js`) |
-| Schema | `server/src/db/schema.sql`. Migrations run at start-up behind an **advisory lock**, so several instances can start safely. |
+| Instance | `library-db`, PostgreSQL 16, **db.t4g.micro** (Graviton), 20 GiB gp3 |
+| Network | Private DB subnets, `library-db` SG, not publicly accessible |
+| Encryption | At rest (KMS); in transit TLS with certificate verification |
+| **Multi-AZ** (demo period) | Synchronous standby in AZ-B, automatic failover in about 60–120 s |
+| Backups | Automated, 1 day (Free plan limit; 7 days on a paid account) |
+| Read replica | Supported in Terraform and code (`enable_read_replica`, `DATABASE_READ_URL`), **not deployed**: Free plan refused it (`InstanceQuotaExceeded`) |
+| Migrations | Run at start-up behind an advisory lock, so several servers can start safely |
 
-**Alternatives:** **DynamoDB** (no joins; the waitlist/last-copy logic would need complex conditional writes, so it was rejected); **Aurora Serverless v2** (future scale option); MySQL (the proposal said "MySQL / PostgreSQL"; PostgreSQL was chosen for its row locking, JSONB and partial indexes).
-**Where:** `infra/database.tf`, `server/src/db/`, `server/src/services/reservationService.js` · **Evidence:** SS-18, SS-19, SS-62, SS-74a, SS-75c, SS-75d
-**Cost:** ~$0.4/day single-AZ; Multi-AZ doubles it; replica +$0.4/day.
+- **Cost:** **~$0.40/day** single-AZ; **Multi-AZ doubles it** (~$0.80/day).
 
-### 5.2 Amazon ElastiCache (Valkey, Redis-compatible)
+### 13.2 Amazon ElastiCache (Valkey, Redis-compatible)
+- **What it is:** a managed in-memory cache.
+- **Function:** caches catalogue searches and availability, which are read much more often than they change.
+- **Why:** reduces database load and speeds up pages.
+  - **Invalidation:** the cache key includes a version number, so any change to a book bumps the version and invalidates all cached pages.
+  - **Fallback:** if the cache fails, the app uses an in-memory cache, so the cache is not a single point of failure.
+- **Config:** `library-cache`, Valkey 8.0, cache.t4g.micro, 1 node, TLS in transit, encrypted at rest.
+- **Cost:** **~$0.40/day**, demo period only.
 
-**What it is:** a managed in-memory cache.
-**Why:** catalogue searches are read far more often than they change. Caching them reduces database load and speeds up pages.
-**Config:** `library-cache`, **Valkey 8.0**, `cache.t4g.micro`, 1 node in the app subnets, **TLS in transit** (`rediss://`), encrypted at rest, security group `library-cache`. The app uses the `redis` client (`server/src/services/cache.js`). The cache key contains a **version number**, so any change to a book bumps the version and invalidates every cached page at once.
-**Resilience:** if the cache is down, the app **falls back to an in-memory cache**, so the cache is not a hard dependency (a design decision, not a single point of failure).
-**Alternatives:** no cache (fine at low load); MemoryDB (durable, more expensive); DAX (DynamoDB only).
-**Where:** `infra/database.tf` (`enable_elasticache`) · **Evidence:** SS-74b, SS-74e (System card shows "redis")
-**Cost:** ~$0.4/day (demo week only).
+### 13.3 Amazon S3
+- **What it is:** object storage.
+- **Function:**
 
-### 5.3 Amazon S3 (Simple Storage Service)
-
-**What it is:** object storage.
-**Buckets in this project:**
 | Bucket | Purpose | Config |
 |---|---|---|
-| `library-covers-<account>` | **book cover images** uploaded by librarians | private (Block Public Access), SSE-S3; the app uploads with `PutObject` and shows covers with **1-hour presigned URLs** (`server/src/services/storage.js`) |
-| `library-logs-<account>` | **ALB access logs** | bucket policy for the regional ELB log-delivery account; **lifecycle: Glacier after 30 days, delete after 365** (cheaper storage classes, as in the proposal) |
-| `library-artifacts-<account>` | **deployment bundles** (`library-app.zip`) | written by Terraform and GitHub Actions, read by Elastic Beanstalk |
-| `cst-library-tfstate-<account>` | **Terraform state** | versioned, encrypted, public access blocked, native S3 state locking |
+| `library-covers-…` | Book cover images | Private; uploaded by the app; shown with **1-hour presigned URLs** |
+| `library-logs-…` | ALB access logs | Lifecycle: Glacier after 30 days, delete after 365 |
+| `library-artifacts-…` | Deploy bundles | Written by GitHub Actions, read by Beanstalk |
+| `cst-library-tfstate-…` | Terraform state | Versioned, encrypted, locked |
 
-All buckets: Block Public Access on, BucketOwnerEnforced, SSE-S3 encryption.
-**Why presigned URLs:** covers stay private, but the browser downloads them **directly from S3** without loading the app servers. Each link expires after an hour.
-**Where:** `infra/storage.tf`, `infra/bootstrap/main.tf` · **Evidence:** SS-21, SS-22, SS-57, SS-72b
-**Cost:** a few cents per month.
+- **Why:** cheap, durable storage. Presigned URLs keep covers private while browsers download them directly from S3. All buckets have Block Public Access on and SSE-S3 encryption.
+- **Cost:** a few cents a month.
 
-### 5.4 AWS Secrets Manager
-
-**What it is:** a service to store and retrieve secrets securely.
-**Why:** the database password must never be in the code, Git or plain configuration.
-**Config:** secret **`library/db`** containing `{ username, password, host, port, dbname }`. The password is a 32-character random value generated by Terraform. At start-up the app calls `GetSecretValue` (`server/src/services/secrets.js`, SDK `@aws-sdk/client-secrets-manager`), through the interface endpoint in demo week. Only `library-ec2-role` may read it.
-**Rotation:** not enabled for the project. The app reads the secret once at start-up; future work: rotate it and re-read on authentication failure (improvement C1).
-**Where:** `infra/database.tf` · **Evidence:** SS-20
-**Cost:** $0.40/month per secret.
+### 13.4 AWS Secrets Manager
+- **What it is:** secure storage for secrets.
+- **Function:** holds `library/db` (username, a 32-character random password, host, port, database name). The app reads it once at start-up through the VPC endpoint. Only `library-ec2-role` may read it.
+- **Why:** the password is never in code, Git or plain configuration.
+- **Future work:** automatic rotation.
+- **Cost:** **$0.40/month** per secret.
 
 ---
 
-## 6. Messaging and scheduling
+## 14. Messaging and scheduling services
 
-### 6.1 Amazon SQS (Simple Queue Service)
+### 14.1 Amazon SQS
+- **What it is:** a managed message queue.
+- **Function:** holds emails waiting to be sent, and failed ones in a dead-letter queue.
+- **Why:** sending email is slow and can fail. The queue **decouples** the website from email. Reservations stay fast, failures are retried, and nothing is lost (the transactional outbox pattern).
+- **Config:**
 
-**What it is:** a managed message queue.
-**Why:** sending email is slow and can fail. The app writes the email to an **outbox** row in the same transaction as the reservation, then publishes it to SQS **after COMMIT** and answers the student immediately. The email can never be lost, and it is never sent for a change that was rolled back (the **transactional outbox pattern**, `server/src/services/notificationService.js`).
-**Config:**
 | Queue | Settings |
 |---|---|
-| `library-notifications` | Standard, visibility timeout **180 s** (6 × the Lambda timeout), encrypted (SSE-SQS), redrive to the DLQ after **3** receives |
-| `library-notifications-dlq` | **dead-letter queue**, 14-day retention, CloudWatch alarm when ≥ 1 message |
+| `library-notifications` | Standard, visibility timeout 180 s (6 × the Lambda timeout), 4-day retention, encrypted, redrive to the DLQ after **3** receives |
+| `library-notifications-dlq` | Dead-letter queue, 14-day retention, alarm at ≥ 1 message |
 
-**Proof:** I-17/I-18. Unverified addresses fail 3 times → DLQ → alarm → email (SS-63, SS-64).
-**Alternatives:** sending directly from the app (slow requests, lost emails if SES fails); SNS (no retries/queue semantics for this); EventBridge (more for routing events).
-**Where:** `infra/messaging.tf` · **Evidence:** SS-23, SS-24, SS-63
-**Cost:** first 1 million requests per month free.
+- **Alternatives:** sending directly from the app (slow, and emails are lost if SES fails); SNS (no queue or retry semantics for this).
+- **Cost:** first 1 million requests/month free: **≈ $0**.
 
-### 6.2 Amazon SES (Simple Email Service)
+### 14.2 Amazon SES
+- **What it is:** an email-sending service.
+- **Function:** sends reservation confirmations, "book now available" emails and pickup/due/overdue reminders, as text + HTML.
+- **Why:** native to AWS, cheap, and callable from Lambda with an IAM role (no SMTP passwords).
+- **Sandbox:** the account is in the SES sandbox, so it can only send to **verified addresses**. Production access needs an AWS review of the account owner, and the account is sponsored. Mail to unverified addresses fails, is retried 3 times, and lands in the DLQ with an alarm.
+- **Cost:** $0.10 per 1,000 emails: **≈ $0**.
 
-**What it is:** an email-sending service.
-**Why:** students get confirmations, "book now available", and pickup/due/overdue reminders by email.
-**Config:** verified sender identity and verified recipient identities (Terraform `aws_sesv2_email_identity`). The notifier Lambda calls `SendEmail` with text + HTML bodies and a `type` tag.
-**Sandbox:** new accounts can only send **to verified addresses**, so the demo uses verified Gmail `+` aliases, and production access was requested (the proposal's top risk and its mitigation).
-**Alternatives:** Amazon Pinpoint (marketing campaigns); a third-party SMTP service (outside AWS).
-**Where:** `infra/messaging.tf`, `lambda/notifier/index.mjs`, `server/src/services/emailTemplates.js` · **Evidence:** SS-08, SS-44, SS-54
-**Cost:** $0.10 per 1,000 emails (free from Lambda within the free tier).
-
-### 6.3 Amazon EventBridge Scheduler
-
-**What it is:** a serverless scheduler (cron in the cloud).
-**Why:** reminders and hold expiry must run every day, without a server running a cron job.
-**Config:** schedule **`library-daily`**, `cron(0 8 * * ? *)` in time zone **Asia/Thimphu** (08:00 Bhutan time), target `library-daily-reminders`, 2 retries, role `library-scheduler-role` (may only invoke that one function).
-**Alternatives:** EventBridge rules (UTC only, no time-zone support); a cron job on EC2 (runs on every instance, and stops if the server stops).
-**Where:** `infra/lambda.tf` · **Evidence:** SS-34, SS-60
-**Cost:** 14 million invocations per month free (≈ $0).
+### 14.3 Amazon EventBridge Scheduler
+- **What it is:** a serverless scheduler (cron in the cloud).
+- **Function:** schedule `library-daily`, `cron(0 8 * * ? *)` in **Asia/Thimphu**, invokes `library-daily-reminders`, with 2 retries.
+- **Why:** reminders must run daily without a server. A cron job on EC2 would run on every instance and stop if the server stopped. EventBridge rules only use UTC; Scheduler supports time zones.
+- **Cost:** 14 million invocations/month free: **≈ $0**.
 
 ---
 
-## 7. Edge and protection
+## 15. Edge and protection services
 
-### 7.1 Amazon CloudFront
+### 15.1 Amazon CloudFront
+- **What it is:** AWS's content delivery network, with edge locations near users.
+- **Function:** the **single public entry point**: HTTPS, edge caching and hiding the ALB.
+- **Why:**
+  1. HTTPS without buying a domain: the default `*.cloudfront.net` certificate.
+  2. Speed: the React build files are cached at edge locations in India.
+  3. Protection: WAF is attached here, and the ALB only accepts CloudFront.
+- **Config:**
 
-**What it is:** AWS's content delivery network, with edge locations close to users (including in India).
-**Why:**
-1. **HTTPS without buying a domain:** the default certificate on `https://dxxxx.cloudfront.net`.
-2. **Speed:** the React build files (`/assets/*`, hashed names) are cached at the edge near Bhutan.
-3. **Protection:** the only public entry point. The ALB accepts only CloudFront, and WAF is attached here.
-
-**Config:**
 | Setting | Value |
 |---|---|
-| Origin | the Beanstalk domain `<prefix>.ap-south-1.elasticbeanstalk.com`, HTTP 80 (inside AWS) |
-| Default behaviour (pages, `/api/*`) | **CachingDisabled**, origin request policy **AllViewer** (forwards the login token), all HTTP methods, redirect HTTP → HTTPS |
-| `/assets/*` | **CachingOptimized** (long edge cache) |
-| Other | HTTP/2 + HTTP/3, IPv6, price class 200 (includes India), WAF attached |
+| Origin | Beanstalk domain, HTTP 80 (inside AWS) |
+| Default behaviour (pages, `/api/*`) | CachingDisabled, all viewer headers forwarded (the login token), HTTP → HTTPS redirect |
+| `/assets/*` | CachingOptimized (long edge cache) |
+| Other | HTTP/2 + HTTP/3, IPv6, price class 200 (includes India) |
 
-**Design note:** the origin is the *predictable* Beanstalk name, so CloudFront and Beanstalk don't depend on each other in Terraform, and the app can receive `APP_URL = the CloudFront URL`.
-**Where:** `infra/cdn.tf` · **Evidence:** SS-09, SS-35, SS-36
-**Cost:** first 1 TB and 10 million requests per month free (≈ $0 here).
+- **Cost:** first 1 TB and 10 million requests/month free: **≈ $0**.
 
-### 7.2 AWS WAF (Web Application Firewall)
+### 15.2 AWS WAF
+- **What it is:** a web application firewall with managed rule sets.
+- **Function:** web ACL **`library-cdn`** on CloudFront with 4 rules:
 
-**What it is:** a firewall for HTTP requests, with managed rule sets.
-**Why:** blocks common web attacks before they reach the VPC.
-**Config:** web ACL **`library-cdn`** (scope CloudFront, created in us-east-1 as AWS requires), 4 rules:
 | Priority | Rule | Action |
 |---|---|---|
-| 0 | `block-internal-without-token`: path starts with `/api/internal/` **and** no `x-internal-token` header | Block (SS-72: 403) |
-| 1 | `rate-limit-per-ip`: more than 3,000 requests in 5 minutes from one IP (generous, because a campus shares one IP) | Block |
-| 2 | `AWSManagedRulesCommonRuleSet` (OWASP-style: XSS, bad inputs, …). The body-size rule is set to **count**, so cover uploads > 8 KB still work. | Block |
-| 3 | `AWSManagedRulesSQLiRuleSet`: SQL injection | Block |
+| 0 | `block-internal-without-token`: `/api/internal/` without the `x-internal-token` header | Block |
+| 1 | `rate-limit-per-ip`: more than 3,000 requests in 5 min from one IP (high, because the campus shares one IP) | Block |
+| 2 | `AWSManagedRulesCommonRuleSet` (XSS, bad inputs; body-size rule set to count so cover uploads work) | Block |
+| 3 | `AWSManagedRulesSQLiRuleSet` (SQL injection) | Block |
 
-**Where:** `infra/cdn.tf` · **Evidence:** SS-37, SS-72
-**Cost:** ~$5/month per web ACL + $1 per rule + $0.60 per million requests (≈ $0.3/day).
+- **Why on CloudFront and not the ALB:** attacks are stopped at the edge before they use VPC capacity.
+- **Cost:** ~$5/month per web ACL + $1 per rule + $0.60 per million requests: **≈ $0.30/day**.
 
 ---
 
-## 8. Monitoring and operations
+## 16. Monitoring and cost services
 
-### 8.1 Amazon CloudWatch
+### 16.1 Amazon CloudWatch
+- **What it is:** AWS's monitoring service: logs, metrics, alarms and dashboards.
+- **Function:**
 
-**What it is:** AWS's monitoring service: logs, metrics, alarms, dashboards and log queries.
-**How we use it:**
 | Feature | In this project |
 |---|---|
-| **Logs** | Beanstalk instance logs (14 days), both Lambda log groups (14 days, JSON lines such as `email_sent`) |
-| **Metrics** | ALB requests/5xx/response time, EC2 CPU, RDS CPU/connections/storage, SQS, Lambda |
-| **Alarms (7)** | `library-unhealthy-hosts`, `library-alb-5xx`, `library-ec2-cpu`, `library-rds-cpu`, `library-rds-storage`, **`library-email-dlq`**, `library-lambda-errors`. All notify SNS on ALARM and OK. |
-| **Dashboard** | `cst-library`: 6 widgets (requests, latency p90, CPU, DB connections, email queue + DLQ, Lambda) |
-| **Logs Insights** | query reservations per 5 minutes from the app logs |
+| Logs | Beanstalk instance logs and both Lambda log groups (14 days, JSON events such as `email_sent`) |
+| Metrics | ALB requests/5xx/latency, EC2 CPU, RDS CPU/connections/storage, SQS, Lambda |
+| **7 alarms** | `unhealthy-hosts` (≥ 1 for 2 min), `alb-5xx` (> 10 in 5 min), `ec2-cpu` and `rds-cpu` (> 80% for 10 min), `rds-storage` (< 2 GB), **`email-dlq`** (≥ 1 message), `lambda-errors` (≥ 1) |
+| Dashboard | `cst-library`: requests, latency, CPU, DB connections, email queue + DLQ, Lambda |
 
-**Where:** `infra/monitoring.tf`, `infra/lambda.tf` · **Evidence:** SS-39, SS-45, SS-63, SS-70, SS-71
-**Cost:** alarms $0.10 each/month, dashboard $3/month, logs a few cents.
+- **Why:** we find out about failures within minutes, not when a student complains.
+- **Cost:** alarms $0.10 each/month, dashboard $3/month, logs a few cents: **≈ $0.15/day**.
 
-### 8.2 Amazon SNS (Simple Notification Service)
+### 16.2 Amazon SNS
+- **What it is:** a publish/subscribe notification service.
+- **Function:** topic `library-alerts` turns CloudWatch alarms (ALARM and OK) into **emails** to the team.
+- **Why:** the simplest way to push alerts to people.
+- **Cost:** first 1,000 emails/month free.
 
-**What it is:** a pub/sub messaging service that can deliver to email, SMS, Lambda and more.
-**Why:** turns CloudWatch alarms into **emails** to the project owner, so failures are found fast.
-**Config:** topic **`library-alerts`** with an email subscription (it must be confirmed by clicking the link).
-**Where:** `infra/monitoring.tf` · **Evidence:** SS-38, SS-64
-**Cost:** first 1,000 emails per month free.
+### 16.3 AWS Budgets and Cost Explorer
+- **What they are:** Budgets alerts when spending passes a limit; Cost Explorer shows cost by service or tag.
+- **Function:** budget `cst-library-monthly` = **USD 50/month**, filtered by the tag `Project = cst-library`, alerting at 80% actual and 100% forecast.
+- **Why:** the project runs in a sponsored account, so cost overrun was a real risk in the proposal.
+- **Cost:** the first 2 budgets are free.
 
-### 8.3 AWS Budgets and Cost Explorer (Billing)
-
-**What they are:** Budgets sends alerts when spending passes a limit. Cost Explorer shows cost over time by service or tag.
-**Why:** the project runs in a friend's account, so cost control is a real requirement (a proposal risk: "cost overrun").
-**Config:** budget **`cst-library-monthly`** (e.g. $50), filtered to the tag `Project = cst-library`. Alerts at **80 % actual** and **100 % forecast** to the owner's email. Cost Explorer filtered by the same tag for the report. (IAM users need billing access activated by the root user.)
-**Other cost decisions:** one NAT normally; demo-week features behind `demo.tfvars`; pause with `terraform destroy`; arm64 Lambdas; Graviton (t4g) database and cache.
-**Where:** `infra/monitoring.tf` · **Evidence:** SS-40, SS-76
-**Cost:** the first 2 budgets are free.
-
-### 8.4 Resource Groups and Tag Editor (tagging)
-
-**What it is:** finds resources across all regions by tag.
-**Why:** every resource gets `Project = cst-library` and `ManagedBy = terraform` (Terraform `default_tags`). That allows cost reporting per project, and proves at the end that nothing is left behind in the friend's account.
-**Evidence:** SS-41, SS-78 · **Cost:** free.
+### 16.4 Resource Groups and Tag Editor
+- **Function:** every resource gets `Project = cst-library` and `ManagedBy = terraform` (Terraform `default_tags`).
+- **Why:** cost reporting per project, and proof that nothing is left behind when the stack is destroyed.
+- **Cost:** free.
 
 ---
 
-## 9. Security and identity
+## 17. Security and identity services
 
-### 9.1 AWS IAM (Identity and Access Management) + AWS STS
+### 17.1 AWS IAM + STS
+- **What it is:** IAM controls who can do what; STS issues temporary credentials.
+- **Function:**
 
-**What it is:** controls **who** can do **what** in the account. STS issues temporary credentials.
-**How we use it:**
-| Identity | Type | Permissions (least privilege) |
-|---|---|---|
-| Your IAM user | user + **MFA** | builds the project (root is never used) |
-| **`library-ec2-role`** (+ instance profile) | role for EC2 | `AWSElasticBeanstalkWebTier` + inline: read **one secret**, send to **one queue**, read/write **`covers/*`** only, read bundles |
-| `library-eb-service-role` | role for Elastic Beanstalk | enhanced health + managed updates |
-| `library-notifier-role` | role for Lambda | read the SQS queue, write logs, `ses:SendEmail` |
-| `library-reminders-role` | role for Lambda | write logs only |
-| `library-scheduler-role` | role for EventBridge Scheduler | invoke **only** the reminders Lambda |
-| **GitHub OIDC provider** + **`github-actions-library-deploy`** | web-identity role | GitHub Actions gets **temporary STS credentials** (`AssumeRoleWithWebIdentity`) only for **this repository** in the **`production`** environment. It may only deploy Beanstalk versions, write to the artifacts bucket and update the two Lambdas. **No AWS keys are stored in GitHub.** |
-
-The application code contains **no access keys**: the AWS SDK picks up the role's temporary credentials from the instance (IMDSv2) or the Lambda environment automatically.
-**Where:** `infra/iam.tf`, `infra/cicd.tf` · **Evidence:** SS-02, SS-25, SS-67
-**Cost:** free.
-
-### 9.2 AWS KMS (Key Management Service, used implicitly)
-
-**What it is:** manages encryption keys.
-**In this project:** AWS-managed keys encrypt **RDS storage** (`aws/rds`), **Secrets Manager** (`aws/secretsmanager`) and **ElastiCache at rest**. S3 and SQS use their own service-managed encryption (SSE-S3, SSE-SQS). No customer-managed keys, so no extra cost.
-**Evidence:** SS-19 (Encryption: Enabled), SS-20.
-
----
-
-## 10. Delivery tools (not AWS services, but part of the architecture)
-
-| Tool | Role |
+| Identity | Permissions (least privilege) |
 |---|---|
-| **Terraform** (`infra/`) | **Infrastructure as Code**: every resource above is defined in code, reviewed with `terraform plan`, built with `terraform apply` and removed with `terraform destroy`. State is in S3 (versioned, encrypted, locked). Demo-week scaling is a variable file (`demo.tfvars`). |
-| **GitHub Actions** (`.github/workflows/deploy.yml`) | **CI/CD**: on every push to `main`: build → package → upload to S3 → new Beanstalk version → **manual approval** (`production`) → rolling deploy → smoke test `/api/health` → update both Lambdas. Signs in to AWS with **OIDC**. |
-| **AWS SDK for JavaScript v3** | used in the app: `@aws-sdk/client-s3` + `s3-request-presigner` (covers), `client-secrets-manager` (DB secret), `client-sqs` (email queue), `client-ses` (in the notifier Lambda). Each client is loaded **only when its feature is configured**, so the same code runs locally without AWS. |
+| IAM user (with MFA) | Builds the project; root is never used |
+| `library-ec2-role` | Read **one** secret, send to **one** queue, read/write `covers/*` only, read deploy bundles |
+| `library-eb-service-role` | Beanstalk enhanced health and managed updates |
+| `library-notifier-role` | Read the SQS queue, write logs, `ses:SendEmail` |
+| `library-reminders-role` | Write logs only |
+| `library-scheduler-role` | Invoke only the reminders Lambda |
+| `github-actions-library-deploy` (OIDC) | Temporary credentials for **this repository only**: deploy Beanstalk versions, write the artifacts bucket, update the two Lambdas |
+
+- **Why:** each part can do only its own job, so a compromised component can't reach the rest. The application code contains **no access keys**; the SDK gets temporary credentials from the instance role (IMDSv2) or the Lambda role.
+- **Cost:** free.
+
+### 17.2 AWS KMS (used implicitly)
+- **Function:** AWS-managed keys encrypt RDS storage, Secrets Manager and ElastiCache at rest. S3 and SQS use service-managed encryption (SSE-S3, SSE-SQS).
+- **Why:** encryption at rest with no key management work.
+- **Cost:** AWS-managed keys: free.
 
 ---
 
-## 11. Services considered but not used
+## 18. Delivery tools
+
+| Tool | Function | Why |
+|---|---|---|
+| **Terraform** (`infra/`) | Defines all **104 resources** in code; `plan` → `apply` → `destroy`; state in S3; `demo.tfvars` switches the demo extras | Repeatable, reviewable, easy to clean up. Clicking in the console can't be repeated reliably |
+| **GitHub Actions** (`.github/workflows/deploy.yml`) | test → build → deploy on every push to `main` (section 9) | Code is already on GitHub; OIDC means no stored AWS keys |
+| **AWS SDK for JavaScript v3** | `client-s3` + presigner (covers), `client-secrets-manager` (DB secret), `client-sqs` (email queue), `client-ses` (in the Lambda) | Each client loads only when its feature is configured, so the same code runs on a laptop, in CI and on AWS |
+| **pause.ps1 / resume.ps1** | Scale servers to 0, remove NATs and stop RDS overnight; bring everything back (`-Demo` for the extras) | Cost control without losing data |
+
+---
+
+## 19. Services considered but not used
 
 | Service | Why not |
 |---|---|
-| Amazon Route 53 + AWS Certificate Manager | Need a registered domain. CloudFront's default certificate gives HTTPS for free. Would be added for a real launch (`library.<domain>`). |
-| Amazon ECS / Fargate | Containers add setup without benefit at this size; the proposal chose Elastic Beanstalk. |
-| Amazon EKS | Control plane ≈ $73/month and much more complexity. |
-| Amazon DynamoDB | No joins or easy row locking; the reservation and waitlist logic needs a relational database. |
-| Amazon Aurora Serverless v2 | Possible future upgrade for scale; more expensive at this size. |
-| Amazon Cognito | The app already has secure JWT + bcrypt auth; listed as future work. |
-| AWS CodePipeline | GitHub Actions does the same job and the repo is on GitHub. |
-| AWS X-Ray | Optional tracing; CloudWatch logs and metrics are enough for this scope. |
+| Route 53 + ACM | Need a registered domain; CloudFront's default certificate gives HTTPS. Adding a domain later needs no code change |
+| RDS read replica | Built and supported, but the Free plan refused it (`InstanceQuotaExceeded`) |
+| ECS / Fargate | Containers add setup without benefit at this size |
+| EKS | ≈ $73/month control plane and much more complexity |
+| DynamoDB | No joins or simple row locking for the waitlist logic |
+| Aurora Serverless v2 | Possible future upgrade; more expensive at this size |
+| Cognito | Optional in the proposal; our own bcrypt + JWT sign-in is simpler for our two roles |
+| CodePipeline | GitHub Actions does the same job and the repo is on GitHub |
+| X-Ray | CloudWatch logs and metrics were enough for this scope |
 
 ---
 
-## 12. Cost summary (approx., ap-south-1)
+# Part C: Cost
 
-| Item | Normal (per day) | Demo week (per day) |
-|---|---|---|
-| NAT Gateway | ~$1.30 | ~$2.60 (2 NATs) |
-| Application Load Balancer | ~$0.60 | ~$0.60 |
-| EC2 2 × t3.micro | ~$0.60 | ~$0.60 |
-| RDS db.t4g.micro | ~$0.40 | ~$0.80 (Multi-AZ) + ~$0.40 (replica) |
-| ElastiCache cache.t4g.micro | — | ~$0.40 |
-| Interface endpoints (4 × 2 AZ) | — | ~$2.00 |
-| WAF | ~$0.30 | ~$0.30 |
-| CloudFront, S3, SQS, SES, Lambda, EventBridge, SNS, CloudWatch, Secrets Manager | ~$0.15 | ~$0.20 |
-| **Total** | **≈ $3.3/day** | **≈ $8/day** |
+## 20. Cost summary
 
-Plan: build about 10 days before the demo, add the demo-week features 2–3 days before, and destroy on long breaks. Expected total **≈ $40–55**.
+Approximate on-demand prices for ap-south-1 (USD per day):
+
+| Item | Everyday setup | Demo period | Paused overnight |
+|---|---|---|---|
+| NAT Gateway | ~$1.30 (1 NAT) | ~$2.60 (2 NATs) | $0 (removed) |
+| Application Load Balancer | ~$0.60 | ~$0.60 | ~$0.60 |
+| EC2 2 × t3.micro | ~$0.60 | ~$0.60 | $0 (scaled to 0) |
+| RDS db.t4g.micro | ~$0.40 | ~$0.80 (Multi-AZ) | storage only |
+| ElastiCache cache.t4g.micro | — | ~$0.40 | — |
+| Interface endpoints (4 × 2 AZs) | — | ~$2.00 | — |
+| WAF | ~$0.30 | ~$0.30 | ~$0.30 |
+| CloudFront, S3, SQS, SES, Lambda, EventBridge, SNS, CloudWatch, Secrets Manager | ~$0.15 | ~$0.20 | ~$0.10 |
+| **Total** | **≈ $3/day** | **≈ $7–8/day** | **≈ $1/day** |
+
+**Key points:**
+- The **servers are not the big cost**. NAT Gateways, interface endpoints and the Multi-AZ standby are charged **by the hour even when idle**, so they sit behind the demo switch.
+- Serverless services (Lambda, SQS, SES, EventBridge, SNS) cost almost nothing at our usage.
+- Cost controls:
+  - the **USD 50/month budget alert**
+  - `demo.tfvars` turns the extras on only for assessment
+  - `pause.ps1` overnight
+  - Graviton (arm64/t4g) for Lambda, RDS and ElastiCache
+  - the free S3 gateway endpoint
+- The project stayed **under the USD 50/month** budget.
